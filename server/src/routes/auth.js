@@ -7,7 +7,7 @@ import { firebaseReady, verifyFirebaseToken } from '../firebase.js';
 const router = Router();
 
 const signToken = (user) =>
-  jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '7d' });
+  jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '12h' });
 
 // Bangladesh mobile (01XXXXXXXXX, 8801..., +8801...) or any international number in +country format
 const BD_MOBILE = /^(?:\+?88)?01[3-9]\d{8}$/;

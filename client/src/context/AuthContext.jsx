@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { signOut } from 'firebase/auth';
 import api from '../api/axios';
 import { auth } from '../lib/firebase';
+import { getToken, setToken, clearToken } from '../lib/session';
 
 const AuthContext = createContext(null);
 
@@ -11,7 +12,7 @@ export function AuthProvider({ children }) {
 
   // on first load, if a token exists, ask the server who we are
   useEffect(() => {
-    const token = localStorage.getItem('token');
+    const token = getToken();
     if (!token) {
       setLoading(false);
       return;
@@ -19,12 +20,12 @@ export function AuthProvider({ children }) {
     api
       .get('/auth/me')
       .then((res) => setUser(res.data.user))
-      .catch(() => localStorage.removeItem('token'))
+      .catch(() => clearToken())
       .finally(() => setLoading(false));
   }, []);
 
   const saveSession = ({ token, user }) => {
-    localStorage.setItem('token', token);
+    setToken(token);
     setUser(user);
   };
 
@@ -47,7 +48,7 @@ export function AuthProvider({ children }) {
     } catch {
       /* ignore */
     }
-    localStorage.removeItem('token');
+    clearToken();
     setUser(null);
   };
 
