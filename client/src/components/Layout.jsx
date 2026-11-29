@@ -172,7 +172,7 @@ function MemberCard({ user, onLogout }) {
     <div className="border-2 border-dashed border-line p-3">
       <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-muted">Signed in as</p>
       <p className="mt-1 truncate font-grunge text-24 uppercase leading-none text-paper">{user?.name}</p>
-      <p className="truncate font-mono text-xs text-muted">{user?.email}</p>
+      <p className="truncate font-mono text-xs text-muted">{user?.email || user?.phone}</p>
       <img src="/ui/barcode.svg" alt="" className="mt-2 h-6 w-auto opacity-80" />
       <button onClick={onLogout} className="btn-ghost mt-3 w-full">Log out</button>
     </div>

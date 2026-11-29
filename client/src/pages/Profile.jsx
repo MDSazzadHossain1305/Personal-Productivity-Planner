@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { sendPasswordResetEmail } from 'firebase/auth';
 import api, { getError } from '../api/axios';
+import { auth, firebaseError } from '../lib/firebase';
 import { useAuth } from '../context/AuthContext';
 
 function Message({ msg }) {
@@ -11,6 +13,8 @@ function Message({ msg }) {
   );
 }
 
+const PROVIDER_NAMES = { password: 'Email and password', 'google.com': 'Google', 'facebook.com': 'Facebook', phone: 'Phone (SMS code)' };
+
 export default function Profile() {
   const { user, setUser } = useAuth();
   const [profile, setProfile] = useState({
@@ -18,9 +22,9 @@ export default function Profile() {
     phone: user.phone || '',
     bio: user.bio || '',
   });
-  const [pw, setPw] = useState({ currentPassword: '', newPassword: '', confirm: '' });
   const [profileMsg, setProfileMsg] = useState(null); // { type, text }
   const [pwMsg, setPwMsg] = useState(null);
+  const usesPassword = user.authProviders?.includes('password');
 
   const saveProfile = async (e) => {
     e.preventDefault();
@@ -33,18 +37,14 @@ export default function Profile() {
     }
   };
 
-  const changePassword = async (e) => {
-    e.preventDefault();
-    if (pw.newPassword !== pw.confirm) return setPwMsg({ type: 'error', text: 'Passwords do not match' });
+  // the password belongs to Firebase, so it is changed through a secure link sent by email
+  const sendResetLink = async () => {
+    setPwMsg(null);
     try {
-      await api.put('/auth/password', {
-        currentPassword: pw.currentPassword,
-        newPassword: pw.newPassword,
-      });
-      setPw({ currentPassword: '', newPassword: '', confirm: '' });
-      setPwMsg({ type: 'ok', text: 'Password changed' });
+      await sendPasswordResetEmail(auth, user.email, { url: `${window.location.origin}/login` });
+      setPwMsg({ type: 'ok', text: `A link to choose a new password was sent to ${user.email}.` });
     } catch (err) {
-      setPwMsg({ type: 'error', text: getError(err) });
+      setPwMsg({ type: 'error', text: firebaseError(err) });
     }
   };
 
@@ -54,7 +54,18 @@ export default function Profile() {
 
       <div className="card text-sm">
         <h3 className="mb-3 heading text-32">Account information</h3>
-        <p><span className="text-muted">Email:</span> {user.email}</p>
+        <p>
+          <span className="text-muted">Email:</span> {user.email || 'none (phone sign-in)'}
+          {user.emailVerified && <span className="ml-2 text-xs text-sage">verified</span>}
+        </p>
+        <p>
+          <span className="text-muted">Phone:</span> {user.phone || 'not added'}
+          {user.phoneVerified && <span className="ml-2 text-xs text-sage">verified by SMS</span>}
+        </p>
+        <p>
+          <span className="text-muted">Signs in with:</span>{' '}
+          {(user.authProviders || []).map((p) => PROVIDER_NAMES[p] || p).join(', ') || 'Email and password'}
+        </p>
         <p><span className="text-muted">Member since:</span> {new Date(user.createdAt).toLocaleDateString()}</p>
       </div>
 
@@ -67,7 +78,15 @@ export default function Profile() {
         </div>
         <div>
           <label className="label">Phone</label>
-          <input className="input" value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} />
+          <input
+            className="input" type="tel" placeholder="01712345678" value={profile.phone} disabled={user.phoneVerified}
+            onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
+          />
+          <p className="mt-1 text-xs text-faint">
+            {user.phoneVerified
+              ? 'This number was verified by SMS and is used to log in, so it cannot be changed here.'
+              : 'A Bangladeshi mobile (01XXXXXXXXX) or an international number starting with +.'}
+          </p>
         </div>
         <div>
           <label className="label">Bio</label>
@@ -76,23 +95,18 @@ export default function Profile() {
         <button className="btn-primary">Save profile</button>
       </form>
 
-      <form onSubmit={changePassword} className="card space-y-4">
-        <h3 className="heading text-32">Change password</h3>
+      <div className="card space-y-4">
+        <h3 className="heading text-32">Password</h3>
         <Message msg={pwMsg} />
-        <div>
-          <label className="label">Current password</label>
-          <input className="input" type="password" value={pw.currentPassword} onChange={(e) => setPw({ ...pw, currentPassword: e.target.value })} required />
-        </div>
-        <div>
-          <label className="label">New password</label>
-          <input className="input" type="password" value={pw.newPassword} onChange={(e) => setPw({ ...pw, newPassword: e.target.value })} required />
-        </div>
-        <div>
-          <label className="label">Confirm new password</label>
-          <input className="input" type="password" value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} required />
-        </div>
-        <button className="btn-primary">Change password</button>
-      </form>
+        {usesPassword ? (
+          <>
+            <p className="text-sm text-muted">For your safety the new password is chosen on a secure page. We email you the link.</p>
+            <button type="button" className="btn-primary" onClick={sendResetLink}>Email me a password change link</button>
+          </>
+        ) : (
+          <p className="text-sm text-muted">You sign in with Google, Facebook or your phone, so this account has no password to change.</p>
+        )}
+      </div>
     </div>
   );
 }
