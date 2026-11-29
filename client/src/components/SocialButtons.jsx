@@ -49,10 +49,12 @@ export default function SocialButtons({ onUser, onError, disabled }) {
         <GoogleIcon />
         {busy === 'google' ? 'Opening Google...' : 'Continue with Google'}
       </button>
-      <button type="button" className={cls} onClick={() => signIn('facebook')} disabled={disabled || Boolean(busy)}>
-        <FacebookIcon />
-        {busy === 'facebook' ? 'Opening Facebook...' : 'Continue with Facebook'}
-      </button>
+      {import.meta.env.VITE_FACEBOOK_ENABLED === 'true' && (
+        <button type="button" className={cls} onClick={() => signIn('facebook')} disabled={disabled || Boolean(busy)}>
+          <FacebookIcon />
+          {busy === 'facebook' ? 'Opening Facebook...' : 'Continue with Facebook'}
+        </button>
+      )}
     </div>
   );
 }
