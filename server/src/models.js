@@ -21,11 +21,18 @@ const options = {
 
 const owner = { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true };
 
-export const User = model('User', new Schema({
+const userSchema = new Schema({
   name: { type: String, required: true, trim: true },
-  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-  passwordHash: { type: String, required: true },
+  // email is empty for people who sign in only with their phone number
+  email: { type: String, lowercase: true, trim: true },
+  emailVerified: { type: Boolean, default: false },
+  // sign-in is done by Firebase; this links the Firebase account to this user
+  firebaseUid: { type: String, unique: true, sparse: true },
+  authProviders: { type: [String], default: [] }, // 'password', 'google.com', 'facebook.com', 'phone'
+  // only accounts made before Firebase sign-in still have this
+  passwordHash: { type: String },
   phone: { type: String, default: '' },
+  phoneVerified: { type: Boolean, default: false },
   bio: { type: String, default: '' },
   // Settings & Preferences (Module 3). Every user gets these defaults.
   settings: {
@@ -44,7 +51,25 @@ export const User = model('User', new Schema({
     timerSound: { type: Boolean, default: true },
     weekStartsOn: { type: String, enum: ['sunday', 'monday'], default: 'sunday' },
   },
-}, options));
+}, options);
+
+// one account per email, but many accounts may have no email (phone sign-in)
+userSchema.index({ email: 1 }, { unique: true, partialFilterExpression: { email: { $type: 'string' } } });
+
+export const User = model('User', userSchema);
+
+// The old database has a plain unique index on email, which would allow only one
+// account without an email. Replace it once with the index above.
+export async function fixUserIndexes() {
+  try {
+    const indexes = await User.collection.indexes();
+    const old = indexes.find((i) => i.name === 'email_1' && !i.partialFilterExpression);
+    if (old) await User.collection.dropIndex('email_1');
+  } catch (err) {
+    if (err.codeName !== 'NamespaceNotFound') console.warn('Index check:', err.message);
+  }
+  await User.createIndexes();
+}
 
 export const Note = model('Note', new Schema({
   userId: owner,

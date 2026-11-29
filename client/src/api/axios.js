@@ -15,7 +15,7 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    const isAuthCall = err.config?.url?.startsWith('/auth/login') || err.config?.url?.startsWith('/auth/register');
+    const isAuthCall = err.config?.url?.startsWith('/auth/firebase');
     if (err.response?.status === 401 && !isAuthCall && localStorage.getItem('token')) {
       localStorage.removeItem('token');
       window.location.href = '/login';

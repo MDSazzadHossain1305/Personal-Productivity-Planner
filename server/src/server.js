@@ -2,6 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
+import { fixUserIndexes } from './models.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -59,7 +60,7 @@ app.use((err, req, res, next) => {
   if (err.name === 'ValidationError') {
     return res.status(400).json({ message: Object.values(err.errors).map((e) => e.message).join(', ') });
   }
-  if (err.code === 11000) return res.status(409).json({ message: 'Email is already registered' });
+  if (err.code === 11000) return res.status(409).json({ message: 'This email or phone number already has an account' });
   console.error(err);
   res.status(500).json({ message: err.message || 'Server error' });
 });
@@ -69,6 +70,7 @@ const PORT = process.env.PORT || 5000;
 try {
   await mongoose.connect(process.env.MONGODB_URI);
   console.log('MongoDB connected');
+  await fixUserIndexes();
   app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
 } catch (err) {
   console.error('Could not connect to MongoDB:', err.message);

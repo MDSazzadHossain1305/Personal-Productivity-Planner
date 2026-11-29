@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import { signOut } from 'firebase/auth';
 import api from '../api/axios';
+import { auth } from '../lib/firebase';
 
 const AuthContext = createContext(null);
 
@@ -26,13 +28,11 @@ export function AuthProvider({ children }) {
     setUser(user);
   };
 
-  const login = async (email, password) => {
-    const { data } = await api.post('/auth/login', { email, password });
-    saveSession(data);
-  };
-
-  const register = async (name, email, password) => {
-    const { data } = await api.post('/auth/register', { name, email, password });
+  // after Firebase has signed the user in (Google, Facebook, phone code or verified email),
+  // send its ID token to our server, which answers with the Kaajkormo token and the user
+  const loginWithFirebase = async (firebaseUser, name) => {
+    const idToken = await firebaseUser.getIdToken(true);
+    const { data } = await api.post('/auth/firebase', { idToken, name });
     saveSession(data);
   };
 
@@ -42,12 +42,17 @@ export function AuthProvider({ children }) {
     } catch {
       /* token may already be invalid, ignore */
     }
+    try {
+      if (auth) await signOut(auth);
+    } catch {
+      /* ignore */
+    }
     localStorage.removeItem('token');
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, setUser }}>
+    <AuthContext.Provider value={{ user, loading, loginWithFirebase, logout, setUser }}>
       {children}
     </AuthContext.Provider>
   );
