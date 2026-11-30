@@ -50,6 +50,12 @@ const userSchema = new Schema({
     breakMinutes: { type: Number, default: 5, min: 1, max: 60 },
     timerSound: { type: Boolean, default: true },
     weekStartsOn: { type: String, enum: ['sunday', 'monday'], default: 'sunday' },
+    // Appearance (Settings > Appearance)
+    menuPosition: { type: String, enum: ['side', 'top'], default: 'side' }, // where the main menu is on wide screens
+    topMenuStyle: { type: String, enum: ['bar', 'buttons'], default: 'bar' }, // when the menu is on top
+    menuLabels: { type: String, enum: ['both', 'names', 'icons'], default: 'both' },
+    accent: { type: String, enum: ['gold', 'green', 'blue', 'rose', 'purple'], default: 'gold' },
+    textSize: { type: String, enum: ['normal', 'large', 'xlarge'], default: 'normal' },
   },
 }, options);
 
