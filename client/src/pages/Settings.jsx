@@ -9,11 +9,12 @@ import { ACCENTS } from '../components/Layout';
 // A bar at the bottom appears as soon as something is changed, with Discard and Save.
 
 const NOTIFY = [
-  ['reminders', 'Reminders', 'When a reminder reaches its date and time'],
-  ['tasks', 'Tasks', 'When a task is due today or tomorrow'],
-  ['events', 'Events', 'When an event is today or tomorrow'],
-  ['goals', 'Goals', 'When a goal deadline is within 3 days'],
-  ['habits', 'Habits', 'When a habit is still open in the evening'],
+  ['reminders', 'Reminders', '15 minutes before and at the time, and when one is set'],
+  ['tasks', 'Tasks', 'New, done, due tomorrow, due today and overdue'],
+  ['events', 'Events', 'New, tomorrow, today and 30 minutes before it starts'],
+  ['goals', 'Goals', 'New, milestones done, goal reached, target date close or passed'],
+  ['habits', 'Habits', 'Done, streaks, and still open at 12:00 and 20:00 (weekly: from Friday)'],
+  ['focus', 'Focus sessions', 'When a focus session is finished or stopped early'],
 ];
 
 const SECTIONS = [
@@ -247,7 +248,7 @@ export default function Settings() {
   };
   const setNotify = (key) => (value) => {
     setMsg(null);
-    setForm({ ...form, notify: { ...form.notify, [key]: value } });
+    setForm({ ...form, notify: { ...(form.notify || {}), [key]: value } });
   };
 
   const save = async (e) => {
@@ -330,7 +331,7 @@ export default function Settings() {
             </Row>
             {NOTIFY.map(([key, label, hint]) => (
               <Row key={key} label={label} hint={hint} dim={off} indent>
-                <Toggle label={label} checked={form.notify[key]} disabled={off} onChange={setNotify(key)} />
+                <Toggle label={label} checked={form.notify?.[key] !== false} disabled={off} onChange={setNotify(key)} />
               </Row>
             ))}
           </Panel>

@@ -9,6 +9,7 @@ const TYPE_STYLE = {
   event: 'bg-sky-400/15 text-sky-300',
   goal: 'bg-violet-400/15 text-violet-300',
   habit: 'bg-rose/10 text-rose',
+  focus: 'bg-amber-400/15 text-amber-300',
 };
 const emptyForm = () => ({ title: '', note: '', date: todayISO(), time: nowHHMM() });
 
@@ -33,8 +34,12 @@ export default function Reminders() {
   // load now, then check for new notifications every minute
   useEffect(() => {
     load();
-    const id = setInterval(load, 60000);
-    return () => clearInterval(id);
+    const id = setInterval(load, 20000);
+    window.addEventListener('kaajkormo:changed', load);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener('kaajkormo:changed', load);
+    };
   }, [load]);
 
   const run = async (fn) => {

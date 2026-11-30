@@ -4,7 +4,7 @@ import { requireAuth } from '../auth.js';
 const router = Router();
 router.use(requireAuth);
 
-const NOTIFY_KEYS = ['reminders', 'tasks', 'events', 'goals', 'habits'];
+const NOTIFY_KEYS = ['reminders', 'tasks', 'events', 'goals', 'habits', 'focus'];
 // number settings: [smallest, largest, name shown in the error message]
 const NUMBERS = {
   dailyTaskGoal: [1, 50, 'Daily task goal'],

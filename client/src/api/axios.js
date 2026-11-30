@@ -12,9 +12,17 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// if the token is rejected, clear it and go back to the login page
+// after anything is saved, tell the notification bell to check for news straight away;
+// and if the token is rejected, clear it and go back to the login page
 api.interceptors.response.use(
-  (res) => res,
+  (res) => {
+    const method = (res.config?.method || 'get').toLowerCase();
+    const url = res.config?.url || '';
+    if (method !== 'get' && !url.startsWith('/notifications') && !url.startsWith('/auth')) {
+      window.dispatchEvent(new Event('kaajkormo:changed'));
+    }
+    return res;
+  },
   (err) => {
     const isAuthCall = err.config?.url?.startsWith('/auth/firebase');
     if (err.response?.status === 401 && !isAuthCall && getToken()) {
@@ -30,4 +38,3 @@ export const getError = (err) =>
   err.response?.data?.message || err.message || 'Something went wrong';
 
 export default api;
-

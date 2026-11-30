@@ -81,11 +81,12 @@ const reminderSchema = new Schema(
 const notificationSchema = new Schema(
   {
     userId: owner,
-    type: { type: String, enum: ['reminder', 'task', 'event', 'goal', 'habit'], required: true },
+    type: { type: String, enum: ['reminder', 'task', 'event', 'goal', 'habit', 'focus'], required: true },
     title: { type: String, required: true },
     message: { type: String, default: '' },
     key: { type: String, required: true }, // makes sure the same alert is created only once
     dismissed: { type: Boolean, default: false }, // "deleted" by the user
+    read: { type: Boolean, default: false }, // seen in the bell menu
   },
   base
 );
