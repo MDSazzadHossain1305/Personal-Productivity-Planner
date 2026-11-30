@@ -1,26 +1,122 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api, { getError } from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { ACCENTS } from '../components/Layout';
 
+// The Settings page: a list of sections on the left, and on the right one panel per section
+// made of rows - what the setting is on the left, its control on the right.
+// A bar at the bottom appears as soon as something is changed, with Discard and Save.
+
 const NOTIFY = [
-  ['reminders', 'Reminders', 'when a reminder reaches its date and time'],
-  ['tasks', 'Tasks', 'when a task is due today or tomorrow'],
-  ['events', 'Events', 'when an event is today or tomorrow'],
-  ['goals', 'Goals', 'when a goal deadline is within 3 days'],
-  ['habits', 'Habits', 'when a habit is still open in the evening'],
+  ['reminders', 'Reminders', 'When a reminder reaches its date and time'],
+  ['tasks', 'Tasks', 'When a task is due today or tomorrow'],
+  ['events', 'Events', 'When an event is today or tomorrow'],
+  ['goals', 'Goals', 'When a goal deadline is within 3 days'],
+  ['habits', 'Habits', 'When a habit is still open in the evening'],
 ];
 
-function Check({ label, hint, checked, onChange, disabled }) {
+const SECTIONS = [
+  ['notifications', 'Notifications', 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0'],
+  ['goals', 'Daily goals', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01'],
+  ['timer', 'Focus timer', 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2 2M9 2h6'],
+  ['appearance', 'Appearance', 'M12 21a9 9 0 1 1 9-9c0 2-1.5 3-3 3h-2a2 2 0 0 0-1 3.7A1.6 1.6 0 0 1 12 21zM7.5 10.5h.01M12 7.5h.01M16.5 10.5h.01'],
+  ['general', 'General', 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'],
+];
+
+const ACCENT_NAMES = { gold: 'Gold', green: 'Green', blue: 'Blue', rose: 'Rose', purple: 'Purple' };
+
+function Icon({ d, className = 'h-4 w-4' }) {
   return (
-    <label className={`flex cursor-pointer items-start gap-3 ${disabled ? 'opacity-50' : ''}`}>
-      <input type="checkbox" className="mt-1 h-4 w-4 accent-[var(--color-paper)]" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-      <span>
-        <span className="block text-sm text-paper">{label}</span>
-        {hint && <span className="block text-xs text-faint">{hint}</span>}
-      </span>
-    </label>
+    <svg viewBox="0 0 24 24" className={`${className} shrink-0`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
+// one panel: a title, one line about it, then its rows
+function Panel({ id, title, intro, children }) {
+  return (
+    <section id={id} className="scroll-mt-24 rounded-lg border border-line bg-surface/60">
+      <header className="border-b border-line px-5 py-4">
+        <h2 className="text-base font-semibold text-paper">{title}</h2>
+        {intro && <p className="mt-0.5 text-sm text-muted">{intro}</p>}
+      </header>
+      <div className="divide-y divide-line">{children}</div>
+    </section>
+  );
+}
+
+// one setting: what it is on the left, its control on the right (under it on a phone)
+function Row({ label, hint, htmlFor, children, dim = false, indent = false }) {
+  return (
+    <div className={`flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8 ${dim ? 'opacity-50' : ''} ${indent ? 'sm:pl-10' : ''}`}>
+      <div className="min-w-0">
+        {htmlFor ? (
+          <label htmlFor={htmlFor} className="block text-sm font-medium text-paper">{label}</label>
+        ) : (
+          <p className="text-sm font-medium text-paper">{label}</p>
+        )}
+        {hint && <p className="mt-0.5 text-xs text-muted">{hint}</p>}
+      </div>
+      <div className="shrink-0">{children}</div>
+    </div>
+  );
+}
+
+// an on/off switch
+function Toggle({ id, checked, onChange, disabled, label }) {
+  return (
+    <button
+      id={id}
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={`relative inline-flex h-6 w-11 items-center rounded-full border transition-colors disabled:cursor-not-allowed ${checked ? 'border-brass bg-brass' : 'border-line bg-raised'}`}
+    >
+      <span className={`inline-block h-4 w-4 rounded-full shadow transition-transform ${checked ? 'translate-x-6 bg-night' : 'translate-x-1 bg-muted'}`} />
+    </button>
+  );
+}
+
+// a small number box with its unit after it
+function NumberBox({ id, value, min, max, unit, onChange }) {
+  return (
+    <div className="flex items-center gap-2">
+      <input
+        id={id} type="number" min={min} max={max} value={value} required
+        onChange={(e) => onChange(e.target.value)}
+        className="h-9 w-20 rounded-md border border-line bg-night px-3 text-right font-mono text-sm text-paper focus:border-brass focus:outline-none"
+      />
+      <span className="w-16 text-xs text-muted">{unit}</span>
+    </div>
+  );
+}
+
+// a row of joined buttons, one of which is chosen
+function Segmented({ name, value, options, onChange }) {
+  return (
+    <div role="radiogroup" aria-label={name} className="inline-flex rounded-md border border-line bg-night p-0.5">
+      {options.map((o) => {
+        const chosen = value === o.value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={chosen}
+            onClick={() => onChange(o.value)}
+            className={`flex items-center gap-2 rounded px-3 py-1.5 text-xs font-medium transition-colors ${chosen ? 'bg-raised text-paper shadow' : 'text-muted hover:text-paper'}`}
+          >
+            {o.visual}
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -47,42 +143,56 @@ function Sketch({ kind }) {
   );
 }
 
-// a row of choices shown as cards; the chosen one is outlined in the accent colour
-function Choices({ name, legend, hint, options, value, onChange, columns = 2 }) {
+// the two menu positions, as small pictures you can click
+function LayoutPicker({ value, onChange }) {
+  const options = [
+    ['side', 'Side', 'side'],
+    ['top', 'Top', 'bar'],
+  ];
   return (
-    <fieldset>
-      <legend className="label">{legend}</legend>
-      <div className={`grid gap-3 ${columns === 3 ? 'sm:grid-cols-3' : columns === 5 ? 'grid-cols-2 sm:grid-cols-5' : 'sm:grid-cols-2'}`}>
-        {options.map((o) => {
-          const chosen = value === o.value;
-          return (
-            <label
-              key={o.value}
-              className={`flex cursor-pointer items-center gap-3 border-2 p-3 ${chosen ? 'border-brass bg-brass/10 text-brass' : 'border-line text-muted hover:border-paper'}`}
-            >
-              <input type="radio" name={name} value={o.value} checked={chosen} onChange={() => onChange(o.value)} className="h-4 w-4 shrink-0 accent-[var(--color-brass)]" />
-              {o.visual}
-              <span className="min-w-0">
-                <span className="block text-sm text-paper">{o.label}</span>
-                {o.hint && <span className="block text-xs text-faint">{o.hint}</span>}
-              </span>
-            </label>
-          );
-        })}
-      </div>
-      {hint && <p className="mt-2 text-xs text-faint">{hint}</p>}
-    </fieldset>
+    <div role="radiogroup" aria-label="Menu position" className="flex gap-3">
+      {options.map(([v, label, kind]) => {
+        const chosen = value === v;
+        return (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={chosen}
+            onClick={() => onChange(v)}
+            className={`flex flex-col items-center gap-1.5 rounded-md border px-3 pb-2 pt-3 text-xs transition-colors ${chosen ? 'border-brass text-brass' : 'border-line text-muted hover:border-paper hover:text-paper'}`}
+          >
+            <Sketch kind={kind} />
+            <span className={chosen ? 'text-paper' : ''}>{label}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
-const ACCENT_NAMES = { gold: 'Gold', green: 'Green', blue: 'Blue', rose: 'Rose', purple: 'Purple' };
-
-function NumberField({ id, label, hint, value, min, max, onChange }) {
+// round colour swatches
+function Swatches({ value, onChange }) {
   return (
-    <div>
-      <label className="label" htmlFor={id}>{label}</label>
-      <input id={id} className="input" type="number" min={min} max={max} value={value} onChange={(e) => onChange(e.target.value)} required />
-      <p className="mt-1 text-xs text-faint">{hint}</p>
+    <div role="radiogroup" aria-label="Accent colour" className="flex items-center gap-2.5">
+      {Object.keys(ACCENTS).map((key) => {
+        const chosen = value === key;
+        return (
+          <button
+            key={key}
+            type="button"
+            role="radio"
+            aria-checked={chosen}
+            aria-label={ACCENT_NAMES[key]}
+            title={ACCENT_NAMES[key]}
+            onClick={() => onChange(key)}
+            className={`flex h-8 w-8 items-center justify-center rounded-full ring-offset-2 ring-offset-[var(--color-surface)] transition ${chosen ? 'ring-2 ring-paper' : 'hover:scale-110'}`}
+            style={{ background: ACCENTS[key][0] }}
+          >
+            {chosen && <Icon d="M5 12l5 5 9-11" className="h-4 w-4 text-night" />}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -90,21 +200,58 @@ function NumberField({ id, label, hint, value, min, max, onChange }) {
 export default function Settings() {
   const { setUser } = useAuth();
   const [form, setForm] = useState(null);
+  const [saved, setSaved] = useState(null); // the settings as they are on the server
   const [msg, setMsg] = useState(null); // { type, text }
   const [busy, setBusy] = useState(false);
+  const [active, setActive] = useState('notifications');
 
   useEffect(() => {
     api
       .get('/settings')
-      .then(({ data }) => setForm(data.settings))
+      .then(({ data }) => {
+        setForm(data.settings);
+        setSaved(data.settings);
+      })
       .catch((err) => setMsg({ type: 'error', text: getError(err) }));
   }, []);
 
-  const set = (key) => (value) => setForm({ ...form, [key]: value });
-  const setNotify = (key) => (value) => setForm({ ...form, notify: { ...form.notify, [key]: value } });
+  // highlight the section that is on screen in the list on the left
+  useEffect(() => {
+    if (!form || typeof IntersectionObserver === 'undefined') return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const seen = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (seen[0]) setActive(seen[0].target.id);
+      },
+      { rootMargin: '-90px 0px -55% 0px' },
+    );
+    SECTIONS.forEach(([id]) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, [Boolean(form)]);
+
+  // "Settings saved" fades away after 3 seconds
+  useEffect(() => {
+    if (msg?.type !== 'ok') return undefined;
+    const id = setTimeout(() => setMsg(null), 3000);
+    return () => clearTimeout(id);
+  }, [msg]);
+
+  const changed = useMemo(() => Boolean(form && saved && JSON.stringify(form) !== JSON.stringify(saved)), [form, saved]);
+
+  const set = (key) => (value) => {
+    setMsg(null);
+    setForm({ ...form, [key]: value });
+  };
+  const setNotify = (key) => (value) => {
+    setMsg(null);
+    setForm({ ...form, notify: { ...form.notify, [key]: value } });
+  };
 
   const save = async (e) => {
-    e.preventDefault();
+    e?.preventDefault();
     setBusy(true);
     setMsg(null);
     try {
@@ -116,10 +263,15 @@ export default function Settings() {
         breakMinutes: Number(form.breakMinutes),
       });
       setForm(data.settings);
-      // the menu reads the settings from the signed-in user, so it moves as soon as this is saved
+      setSaved(data.settings);
+      // the menu reads the settings from the signed-in user, so it changes as soon as this is saved
       setUser((u) => (u ? { ...u, settings: data.settings } : u));
       // the Focus page reads its durations from this browser, so keep them in step
-      localStorage.setItem('focusSettings', JSON.stringify({ focus: data.settings.focusMinutes, brk: data.settings.breakMinutes, sound: data.settings.timerSound }));
+      try {
+        localStorage.setItem('focusSettings', JSON.stringify({ focus: data.settings.focusMinutes, brk: data.settings.breakMinutes, sound: data.settings.timerSound }));
+      } catch {
+        /* storage blocked */
+      }
       setMsg({ type: 'ok', text: 'Settings saved' });
     } catch (err) {
       setMsg({ type: 'error', text: getError(err) });
@@ -128,106 +280,146 @@ export default function Settings() {
     }
   };
 
+  const jump = (id) => {
+    setActive(id);
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   if (!form) return msg ? <p className="alert-error">{msg.text}</p> : <p className="text-muted">Loading settings...</p>;
+  const off = !form.notificationsEnabled;
 
   return (
-    <form onSubmit={save} className="mx-auto max-w-3xl space-y-6">
-      <h1 className="page-title">Settings</h1>
-      {msg && <p className={msg.type === 'ok' ? 'alert-ok' : 'alert-error'}>{msg.text}</p>}
+    <form onSubmit={save} className="mx-auto max-w-5xl pb-24">
+      <header className="mb-8 border-b border-line pb-6">
+        <h1 className="font-grunge text-48 uppercase leading-none text-paper">Settings</h1>
+        <p className="mt-2 text-sm text-muted">Choose how Kaajkormo reminds you, what counts as a good day, and how the app looks.</p>
+      </header>
 
-      <section className="card space-y-4">
-        <h2 className="heading text-32">Notifications</h2>
-        <Check label="Show notifications" hint="Switch every alert on the Reminders page on or off" checked={form.notificationsEnabled} onChange={set('notificationsEnabled')} />
-        <div className="space-y-3 border-l-2 border-line pl-4">
-          {NOTIFY.map(([key, label, hint]) => (
-            <Check key={key} label={label} hint={hint} checked={form.notify[key]} disabled={!form.notificationsEnabled} onChange={setNotify(key)} />
-          ))}
+      <div className="grid gap-8 lg:grid-cols-[200px_minmax(0,1fr)]">
+        {/* the sections, kept in view while the page scrolls */}
+        <nav aria-label="Settings sections" className="hidden lg:block">
+          <ul className="sticky top-24 space-y-1">
+            {SECTIONS.map(([id, label, icon]) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  onClick={() => jump(id)}
+                  aria-current={active === id ? 'true' : undefined}
+                  className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors ${active === id ? 'bg-raised text-paper' : 'text-muted hover:bg-raised/60 hover:text-paper'}`}
+                >
+                  <span className={active === id ? 'text-brass' : ''}><Icon d={icon} /></span>
+                  {label}
+                </button>
+              </li>
+            ))}
+            <li className="mt-4 border-t border-line pt-4">
+              <Link to="/profile" className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-muted hover:bg-raised/60 hover:text-paper">
+                <Icon d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z" />
+                Profile and password
+              </Link>
+            </li>
+          </ul>
+        </nav>
+
+        <div className="min-w-0 space-y-6">
+          {msg?.type === 'error' && <p className="alert-error">{msg.text}</p>}
+
+          <Panel id="notifications" title="Notifications" intro="Alerts in the Notifications list on the Reminders page.">
+            <Row label="Show notifications" hint="Turn every alert on or off at once.">
+              <Toggle label="Show notifications" checked={form.notificationsEnabled} onChange={set('notificationsEnabled')} />
+            </Row>
+            {NOTIFY.map(([key, label, hint]) => (
+              <Row key={key} label={label} hint={hint} dim={off} indent>
+                <Toggle label={label} checked={form.notify[key]} disabled={off} onChange={setNotify(key)} />
+              </Row>
+            ))}
+          </Panel>
+
+          <Panel id="goals" title="Daily goals" intro="Your productivity score on the Today page and in Analytics is measured against these.">
+            <Row label="Tasks per day" hint="1 to 50" htmlFor="dailyTaskGoal">
+              <NumberBox id="dailyTaskGoal" min={1} max={50} unit="tasks" value={form.dailyTaskGoal} onChange={set('dailyTaskGoal')} />
+            </Row>
+            <Row label="Focus time per day" hint="5 to 720" htmlFor="dailyFocusGoal">
+              <NumberBox id="dailyFocusGoal" min={5} max={720} unit="minutes" value={form.dailyFocusGoal} onChange={set('dailyFocusGoal')} />
+            </Row>
+          </Panel>
+
+          <Panel id="timer" title="Focus timer" intro="The first plan on the Focus page, until you make your own there.">
+            <Row label="Focus length" hint="1 to 180" htmlFor="focusMinutes">
+              <NumberBox id="focusMinutes" min={1} max={180} unit="minutes" value={form.focusMinutes} onChange={set('focusMinutes')} />
+            </Row>
+            <Row label="Break length" hint="1 to 60" htmlFor="breakMinutes">
+              <NumberBox id="breakMinutes" min={1} max={60} unit="minutes" value={form.breakMinutes} onChange={set('breakMinutes')} />
+            </Row>
+            <Row label="Timer sound" hint="Play the alarm when a focus or break step ends.">
+              <Toggle label="Timer sound" checked={form.timerSound} onChange={set('timerSound')} />
+            </Row>
+          </Panel>
+
+          <Panel id="appearance" title="Appearance" intro="Saved to your account, so it looks the same on every device. On a phone the menu opens from the Menu button.">
+            <Row label="Menu position" hint="A column on the left, or a slim bar across the top.">
+              <LayoutPicker value={form.menuPosition || 'side'} onChange={set('menuPosition')} />
+            </Row>
+            <Row label="Menu labels" hint="With icons only, point at an icon to see its name.">
+              <Segmented
+                name="Menu labels" value={form.menuLabels || 'both'} onChange={set('menuLabels')}
+                options={[
+                  { value: 'both', label: 'Icons and names' },
+                  { value: 'names', label: 'Names' },
+                  { value: 'icons', label: 'Icons' },
+                ]}
+              />
+            </Row>
+            <Row label="Accent colour" hint="The current page, main buttons and highlights.">
+              <Swatches value={form.accent || 'gold'} onChange={set('accent')} />
+            </Row>
+            <Row label="Text size" hint="For the whole app.">
+              <Segmented
+                name="Text size" value={form.textSize || 'normal'} onChange={set('textSize')}
+                options={[
+                  { value: 'normal', label: 'Normal', visual: <span className="font-mono text-[11px]" aria-hidden="true">Aa</span> },
+                  { value: 'large', label: 'Large', visual: <span className="font-mono text-[13px]" aria-hidden="true">Aa</span> },
+                  { value: 'xlarge', label: 'Extra large', visual: <span className="font-mono text-[15px] leading-none" aria-hidden="true">Aa</span> },
+                ]}
+              />
+            </Row>
+          </Panel>
+
+          <Panel id="general" title="General">
+            <Row label="Week starts on" hint="Used by the weekly view in Analytics." htmlFor="weekStartsOn">
+              <Segmented
+                name="Week starts on" value={form.weekStartsOn} onChange={set('weekStartsOn')}
+                options={[
+                  { value: 'sunday', label: 'Sunday' },
+                  { value: 'monday', label: 'Monday' },
+                ]}
+              />
+            </Row>
+          </Panel>
+
+          <Link to="/profile" className="flex items-center justify-between rounded-lg border border-line px-5 py-4 text-sm text-muted hover:border-paper hover:text-paper lg:hidden">
+            Profile and password
+            <Icon d="M9 18l6-6-6-6" />
+          </Link>
         </div>
-      </section>
-
-      <section className="card space-y-4">
-        <h2 className="heading text-32">Daily productivity goals</h2>
-        <p className="text-sm text-muted">The productivity score on the Today page and in Analytics is measured against these two numbers.</p>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <NumberField id="dailyTaskGoal" label="Tasks per day" hint="1 to 50" min={1} max={50} value={form.dailyTaskGoal} onChange={set('dailyTaskGoal')} />
-          <NumberField id="dailyFocusGoal" label="Focus minutes per day" hint="5 to 720" min={5} max={720} value={form.dailyFocusGoal} onChange={set('dailyFocusGoal')} />
-        </div>
-      </section>
-
-      <section className="card space-y-4">
-        <h2 className="heading text-32">Pomodoro timer</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <NumberField id="focusMinutes" label="Focus duration (minutes)" hint="1 to 180" min={1} max={180} value={form.focusMinutes} onChange={set('focusMinutes')} />
-          <NumberField id="breakMinutes" label="Break duration (minutes)" hint="1 to 60" min={1} max={60} value={form.breakMinutes} onChange={set('breakMinutes')} />
-        </div>
-        <Check label="Play a beep when a session ends" checked={form.timerSound} onChange={set('timerSound')} />
-      </section>
-
-      <section className="card space-y-6">
-        <div>
-          <h2 className="heading text-32">Appearance</h2>
-          <p className="mt-1 text-sm text-muted">Changes show after Save settings, on every device you log in on. Settings and your profile are always at the top right. On a phone the menu opens from the Menu button.</p>
-        </div>
-
-        <Choices
-          name="menuPosition" legend="Menu position" value={form.menuPosition || 'side'} onChange={set('menuPosition')}
-          options={[
-            { value: 'side', label: 'Side', hint: 'A column on the left', visual: <Sketch kind="side" /> },
-            { value: 'top', label: 'Top', hint: 'A slim bar across the top of the page', visual: <Sketch kind="bar" /> },
-          ]}
-        />
-
-        <Choices
-          name="menuLabels" legend="Menu labels" value={form.menuLabels || 'both'} onChange={set('menuLabels')} columns={3}
-          hint="With Icons only, point at an icon to see its name. If the top bar has no room for everything on a small window, it leaves out the icons first, then the names."
-          options={[
-            { value: 'both', label: 'Icons and names' },
-            { value: 'names', label: 'Names only' },
-            { value: 'icons', label: 'Icons only', hint: 'The name shows when you point at an icon' },
-          ]}
-        />
-
-        <Choices
-          name="accent" legend="Accent colour" value={form.accent || 'gold'} onChange={set('accent')} columns={5}
-          hint="Used for the current page, the main buttons and the highlights."
-          options={Object.keys(ACCENTS).map((key) => ({
-            value: key,
-            label: ACCENT_NAMES[key],
-            visual: <span className="h-6 w-6 shrink-0 rounded-full border border-line" style={{ background: ACCENTS[key][0] }} aria-hidden="true" />,
-          }))}
-        />
-
-        <Choices
-          name="textSize" legend="Text size" value={form.textSize || 'normal'} onChange={set('textSize')} columns={3}
-          options={[
-            { value: 'normal', label: 'Normal', visual: <span className="w-8 shrink-0 text-center font-mono text-sm text-paper" aria-hidden="true">Aa</span> },
-            { value: 'large', label: 'Large', visual: <span className="w-8 shrink-0 text-center font-mono text-base text-paper" aria-hidden="true">Aa</span> },
-            { value: 'xlarge', label: 'Extra large', visual: <span className="w-8 shrink-0 text-center font-mono text-lg text-paper" aria-hidden="true">Aa</span> },
-          ]}
-        />
-      </section>
-
-      <section className="card space-y-4">
-        <h2 className="heading text-32">Other preferences</h2>
-        <div className="max-w-xs">
-          <label className="label" htmlFor="weekStartsOn">Week starts on</label>
-          <select id="weekStartsOn" className="input" value={form.weekStartsOn} onChange={(e) => set('weekStartsOn')(e.target.value)}>
-            <option value="sunday">Sunday</option>
-            <option value="monday">Monday</option>
-          </select>
-          <p className="mt-1 text-xs text-faint">Used by the weekly view in Analytics.</p>
-        </div>
-      </section>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <button className="btn-primary" disabled={busy}>{busy ? 'Saving...' : 'Save settings'}</button>
       </div>
 
-      <section className="card space-y-3">
-        <h2 className="heading text-32">Profile and password</h2>
-        <p className="text-sm text-muted">Your name, phone, bio and password are changed on the Profile page.</p>
-        <Link to="/profile" className="btn-ghost">Open profile</Link>
-      </section>
+      {/* appears when something is changed, or right after saving */}
+      {(changed || msg?.type === 'ok') && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+          <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 md:px-6">
+            <p className={`text-sm ${changed ? 'text-paper' : 'text-sage'}`} role="status">
+              {changed ? 'You have unsaved changes' : 'Settings saved'}
+            </p>
+            {changed && (
+              <div className="flex gap-2">
+                <button type="button" className="btn-ghost btn-sm" onClick={() => { setForm(saved); setMsg(null); }} disabled={busy}>Discard</button>
+                <button className="btn-primary btn-sm" disabled={busy}>{busy ? 'Saving...' : 'Save changes'}</button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </form>
   );
 }
