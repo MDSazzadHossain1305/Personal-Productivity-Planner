@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getToken, clearToken } from '../lib/session';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
@@ -6,7 +7,7 @@ const api = axios.create({
 
 // attach the JWT to every request
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
+  const token = getToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -16,8 +17,8 @@ api.interceptors.response.use(
   (res) => res,
   (err) => {
     const isAuthCall = err.config?.url?.startsWith('/auth/firebase');
-    if (err.response?.status === 401 && !isAuthCall && localStorage.getItem('token')) {
-      localStorage.removeItem('token');
+    if (err.response?.status === 401 && !isAuthCall && getToken()) {
+      clearToken();
       window.location.href = '/login';
     }
     return Promise.reject(err);

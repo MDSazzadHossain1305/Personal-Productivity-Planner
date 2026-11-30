@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, FacebookAuthProvider } from 'firebase/auth';
+import { getAuth, setPersistence, browserSessionPersistence, GoogleAuthProvider, FacebookAuthProvider } from 'firebase/auth';
 
 // The values come from client/.env (and from the Environment settings on Render).
 // Firebase console > Project settings > General > Your apps > Web app > SDK setup and configuration.
@@ -13,7 +13,11 @@ const config = {
 export const firebaseReady = Boolean(config.apiKey && config.authDomain && config.projectId && config.appId);
 
 export const auth = firebaseReady ? getAuth(initializeApp(config)) : null;
-if (auth) auth.useDeviceLanguage(); // SMS and emails in the browser's language
+if (auth) {
+  auth.useDeviceLanguage(); // SMS and emails in the browser's language
+  // Firebase forgets the sign-in when the tab is closed too, like our own token (lib/session.js)
+  setPersistence(auth, browserSessionPersistence).catch(() => {});
+}
 
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' }); // always let the user pick the Gmail account
