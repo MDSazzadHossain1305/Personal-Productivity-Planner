@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -228,49 +228,75 @@ function SideNav({ labels = 'both', onPick, list = menuSections }) {
   );
 }
 
-// ---------- top menu, style "Slim bar" ----------
-// Its sizes are in pixels, not rem, so it keeps one line even with Text size = Large or Extra large.
+// ---------- top menu: the slim bar ----------
+// Its sizes are in pixels, not rem, so Text size does not change it.
 // one page in the bar; the current page is white with a line in the accent colour under it.
-// The bar always stays on one line: below 1280 px it shows icons (the name shows on hover),
-// and Icons and names shows both only from 1536 px, where there is room for them.
-function TopLink({ link, labels }) {
-  const showIcon = labels === 'icons' ? '' : 'xl:hidden';
-  const showName = labels === 'icons' ? 'sr-only' : 'hidden xl:inline';
+// mode: both (icon and name) | names | icons (the name shows in a label on hover, see Tip)
+function TopLink({ link, mode }) {
   return (
     <Tip label={link.label} side="bottom">
-    <NavLink
-      to={link.to}
-      end={link.end}
-      className="group relative flex h-[64px] items-center gap-[8px] px-[10px] font-mono text-[12px] font-semibold uppercase tracking-wider text-muted transition-colors hover:text-paper aria-[current=page]:text-paper xl:px-[12px]"
-    >
-      {labels === 'both' ? (
-        <>
-          {/* icon below 1280 px, name from 1280 px, both from 1536 px */}
-          <span className="xl:hidden 2xl:inline"><Icon d={link.icon} /></span>
-          <span className="tip-name hidden xl:inline">{link.label}</span>
-        </>
-      ) : (
-        <>
-          <span className={showIcon}><Icon d={link.icon} /></span>
-          <span className={`tip-name ${showName}`}>{link.label}</span>
-        </>
-      )}
-      <span className="absolute inset-x-[8px] bottom-0 h-[3px] rounded-t bg-brass opacity-0 transition-opacity group-aria-[current=page]:opacity-100" aria-hidden="true" />
-    </NavLink>
+      <NavLink
+        to={link.to}
+        end={link.end}
+        className="group relative flex h-[64px] items-center gap-[8px] px-[11px] font-mono text-[12px] font-semibold uppercase tracking-wider text-muted transition-colors hover:text-paper aria-[current=page]:text-paper"
+      >
+        {mode !== 'names' && (
+          <span className="text-faint transition-colors group-hover:text-paper group-aria-[current=page]:text-brass"><Icon d={link.icon} /></span>
+        )}
+        <span className={mode === 'icons' ? 'sr-only' : 'tip-name whitespace-nowrap'}>{link.label}</span>
+        <span className="absolute inset-x-[8px] bottom-0 h-[3px] rounded-t bg-brass opacity-0 transition-opacity group-aria-[current=page]:opacity-100" aria-hidden="true" />
+      </NavLink>
     </Tip>
   );
 }
 
+// The bar always stays on one line. It shows what Menu labels asks for when there is room,
+// and otherwise steps down: icons and names, then names only, then icons only.
+// On a very narrow window, where even the icons do not fit, the row scrolls sideways.
+// It measures the room again whenever the window changes size.
 function SlimBar({ labels }) {
+  const order = labels === 'icons' ? ['icons'] : labels === 'names' ? ['names', 'icons'] : ['both', 'names', 'icons'];
+  const orderKey = order.join();
+  const [step, setStep] = useState(0);
+  const [, setMeasure] = useState(0); // a change makes the bar draw (and measure) again
+  const list = useRef(null);
+
+  // a new choice in Settings: start again from the first option
+  useLayoutEffect(() => setStep(0), [orderKey]);
+
+  // after each drawing: if the row is wider than its space, try the next, smaller option
+  useLayoutEffect(() => {
+    const ul = list.current;
+    if (!ul) return;
+    if (ul.scrollWidth > ul.parentElement.clientWidth + 1 && step < order.length - 1) setStep(step + 1);
+  });
+
+  // when the window size changes, measure again from the first option
+  useEffect(() => {
+    const box = list.current?.parentElement;
+    if (!box || typeof ResizeObserver === 'undefined') return undefined;
+    let width = box.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (Math.abs(box.clientWidth - width) > 1) {
+        setStep(0);
+        setMeasure((n) => n + 1);
+      }
+      width = box.clientWidth;
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
+
+  const mode = order[Math.min(step, order.length - 1)];
   return (
-    <ul className="flex items-center">
+    <ul ref={list} className="mx-auto flex shrink-0 items-center">
       {menuSections.map((section, i) => (
         <li key={section.title} className="flex items-center">
           {i > 0 && <span className="mx-[8px] h-[16px] w-px bg-line" aria-hidden="true" />}
           <ul className="flex items-center" aria-label={section.title}>
             {section.links.map((link) => (
               <li key={link.to}>
-                <TopLink link={link} labels={labels} />
+                <TopLink link={link} mode={mode} />
               </li>
             ))}
           </ul>
@@ -416,7 +442,7 @@ export default function Layout() {
         <header className="sticky top-0 z-40 hidden border-b border-line bg-night/95 backdrop-blur md:block">
           <div className="flex h-[64px] items-center gap-[16px] px-[24px] lg:px-[32px]">
             <Brand />
-            <nav className="flex min-w-0 flex-1 justify-center" aria-label="Main">
+            <nav className="flex min-w-0 flex-1 overflow-x-auto" aria-label="Main">
               <SlimBar labels={labels} />
             </nav>
             <AccountCorner user={user} onLogout={handleLogout} showName={false} />
