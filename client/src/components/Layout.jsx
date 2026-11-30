@@ -8,10 +8,11 @@ import { FrameBottom } from './Grunge';
 // The menu, grouped by what the pages are for. Each page has a small line icon (24 x 24 drawing).
 // How it is shown is chosen in Settings > Appearance:
 //   menuPosition  side | top
-//   topMenuStyle  bar (slim bar) | buttons (big 3D buttons)        - when the menu is on top
 //   menuLabels    both | names | icons
 //   accent        gold | green | blue | rose | purple              - see ACCENTS
 //   textSize      normal | large | xlarge                          - see TEXT_SIZES
+// Settings and Profile are always at the top right of the page (the account button),
+// so the menu itself holds only the pages people use every day.
 const sections = [
   {
     title: 'Planning',
@@ -47,9 +48,9 @@ const sections = [
   },
 ];
 
-// Settings and Profile are in the account menu (the initials) when the menu is on top
-const topSections = sections.filter((section) => section.title !== 'Account');
+const menuSections = sections.filter((section) => section.title !== 'Account');
 const accountLinks = sections.find((section) => section.title === 'Account').links;
+const settingsLink = accountLinks.find((link) => link.to === '/settings');
 
 // the accent colour: the highlight of the current page, buttons and links
 export const ACCENTS = {
@@ -79,140 +80,8 @@ function useAppearance(settings) {
   }, [accent, size]);
 }
 
-// The 3D look of the menu buttons. It lives here, in the same file as the menu, and is added
-// to the page with a <style> tag, so the menu and its look can never get out of step.
-const keyStyles = `
-.key {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0.85rem;
-  border: 1px solid #5f594e;
-  border-radius: 10px;
-  color: #1b1916;
-  /* the top face: bright at the top, darker at the bottom, like light from above */
-  background: linear-gradient(180deg, #fbf8f2 0%, #ece6da 45%, #d8d0c0 100%);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.95), /* shine along the top edge */
-    inset 0 -3px 0 rgba(0, 0, 0, 0.12), /* lower edge of the face */
-    0 7px 0 0 #8d8474, /* the thick side of the button */
-    0 7px 0 1px #3a352d, /* outline of the side */
-    0 11px 12px rgba(0, 0, 0, 0.55), /* close shadow */
-    0 22px 30px rgba(0, 0, 0, 0.45); /* far, soft shadow */
-  transform: translateY(0);
-  transition: transform 90ms ease, box-shadow 90ms ease;
-}
-/* hover: the button rises and the shadow spreads */
-.key:hover {
-  transform: translateY(-2px);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -3px 0 rgba(0, 0, 0, 0.12),
-    0 9px 0 0 #8d8474,
-    0 9px 0 1px #3a352d,
-    0 15px 16px rgba(0, 0, 0, 0.55),
-    0 28px 38px rgba(0, 0, 0, 0.45);
-}
-/* while clicking: pushed all the way down */
-.key:active {
-  transform: translateY(6px);
-  box-shadow:
-    inset 0 3px 6px rgba(0, 0, 0, 0.25),
-    0 1px 0 0 #8d8474,
-    0 1px 0 1px #3a352d,
-    0 3px 5px rgba(0, 0, 0, 0.6);
-}
-/* the current page: stays pressed down, with a gold face */
-.key[aria-current='page'],
-.key[aria-current='page']:hover {
-  transform: translateY(6px);
-  /* the face takes the accent colour chosen in Settings (gold unless changed) */
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklch, var(--color-brass) 60%, white) 0%,
-    var(--color-brass) 50%,
-    color-mix(in oklch, var(--color-brass) 82%, black) 100%
-  );
-  box-shadow:
-    inset 0 3px 6px rgba(0, 0, 0, 0.3), /* the face looks sunk in */
-    inset 0 -1px 0 rgba(255, 255, 255, 0.5),
-    0 1px 0 0 color-mix(in oklch, var(--color-brass) 55%, black),
-    0 1px 0 1px #3a352d,
-    0 3px 5px rgba(0, 0, 0, 0.6);
-}
-/* the icon sits in a round, engraved badge */
-.key-num {
-  display: flex;
-  width: 2rem;
-  height: 2rem;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  color: #f4efe6;
-  background: linear-gradient(180deg, #2c2925 0%, #131210 100%);
-  box-shadow:
-    inset 0 2px 3px rgba(0, 0, 0, 0.7),
-    0 1px 0 rgba(255, 255, 255, 0.9);
-}
-.key-label {
-  flex: 1;
-  font-family: var(--font-grunge, "Road Rage", Impact, sans-serif);
-  font-size: 1.5rem;
-  line-height: 1;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  /* pressed-in letters: a thin white line under them */
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
-}
-/* Menu labels = Icons only: a square key with just the icon */
-.key.key-icon {
-  justify-content: center;
-  padding: 0.5rem;
-}
-/* Menu labels = Names only: no icon badge */
-.key.key-text {
-  padding-left: 1rem;
-}
-/* the top menu's big buttons: a tile, icon above the name, all the same size */
-.key.key-tile {
-  flex-direction: column;
-  justify-content: center;
-  gap: 0.3rem;
-  width: 5.25rem;
-  height: 4.4rem;
-  padding: 0.4rem 0.2rem;
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.12),
-    0 5px 0 0 #8d8474,
-    0 5px 0 1px #3a352d,
-    0 8px 9px rgba(0, 0, 0, 0.55);
-}
-.key.key-tile.key-icon,
-.key.key-tile.key-text {
-  height: 3.2rem;
-}
-.key.key-tile:hover {
-  transform: translateY(-1px);
-}
-.key.key-tile:active,
-.key.key-tile[aria-current='page'],
-.key.key-tile[aria-current='page']:hover {
-  transform: translateY(4px);
-}
-.key-tile .key-num {
-  width: 1.75rem;
-  height: 1.75rem;
-}
-.key-tile .key-label {
-  flex: none;
-  max-width: 100%;
-  font-size: 0.875rem;
-  letter-spacing: 0.01em;
-  text-align: center;
-  white-space: nowrap;
-}
+// the name labels beside icons (see Tip). Added with a <style> tag, so they stay with the menu.
+const menuStyles = `
 /* the name label that appears next to an icon (see Tip) */
 @keyframes tip-in {
   from { opacity: 0; }
@@ -314,70 +183,47 @@ function Tip({ label, side = 'right', children }) {
   );
 }
 
-// one 3D key: hover lifts it, clicking pushes it down, and the current page stays pressed in.
-// NavLink adds aria-current="page" to the current page by itself; keyStyles uses that.
-// labels: both | names | icons. tile: the square button of the top menu.
-function NavItem({ link, onPick, labels = 'both', tile = false }) {
-  const cls = ['key', tile && 'key-tile', labels === 'icons' && 'key-icon', labels === 'names' && 'key-text'].filter(Boolean).join(' ');
+// ---------- side menu ----------
+// one page: a slim row with its icon and name. The current page gets a soft background,
+// its icon in the accent colour and an accent bar on its left edge.
+function SideLink({ link, labels = 'both', onPick }) {
+  const iconOnly = labels === 'icons';
   return (
-    <Tip label={link.label} side={tile ? 'bottom' : 'right'}>
-      <NavLink to={link.to} end={link.end} onClick={onPick} className={cls}>
-        {labels !== 'names' && <span className="key-num"><Icon d={link.icon} /></span>}
-        <span className={labels === 'icons' ? 'sr-only' : 'key-label tip-name'}>{link.label}</span>
+    <Tip label={link.label} side="right">
+      <NavLink
+        to={link.to}
+        end={link.end}
+        onClick={onPick}
+        className={`group relative flex h-10 items-center gap-3 rounded-md font-mono text-[13px] font-semibold uppercase tracking-wider text-muted transition-colors hover:bg-raised hover:text-paper aria-[current=page]:bg-raised aria-[current=page]:text-paper ${iconOnly ? 'w-10 justify-center' : 'px-3'}`}
+      >
+        <span className="absolute -left-px top-2 bottom-2 w-[3px] rounded-r bg-brass opacity-0 group-aria-[current=page]:opacity-100" aria-hidden="true" />
+        {labels !== 'names' && <span className="text-faint transition-colors group-hover:text-paper group-aria-[current=page]:text-brass"><Icon d={link.icon} /></span>}
+        <span className={iconOnly ? 'sr-only' : 'tip-name truncate'}>{link.label}</span>
       </NavLink>
     </Tip>
   );
 }
 
-// the group name with a thin line after it (only the line when the menu shows icons only)
-function GroupTitle({ title, compact }) {
+function SideNav({ labels = 'both', onPick, list = menuSections }) {
+  const iconOnly = labels === 'icons';
   return (
-    <div className="mb-3 flex items-center gap-3">
-      {!compact && <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-muted">{title}</span>}
-      <span className="h-px flex-1 bg-line" aria-hidden="true" />
-    </div>
-  );
-}
-
-// ---------- side menu ----------
-function NavList({ onPick, labels = 'both' }) {
-  return (
-    <div className="flex flex-col gap-5">
-      {sections.map((section) => (
+    <div className="flex flex-col gap-6">
+      {list.map((section) => (
         <div key={section.title} role="group" aria-label={section.title}>
-          <GroupTitle title={section.title} compact={labels === 'icons'} />
-          <ul className="flex flex-col gap-4 pb-2 pr-1">
+          {iconOnly ? (
+            <span className="mx-auto mb-2 block h-px w-6 bg-line" aria-hidden="true" />
+          ) : (
+            <p className="mb-2 px-3 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-faint">{section.title}</p>
+          )}
+          <ul className={`flex flex-col gap-1 ${iconOnly ? 'items-center' : ''}`}>
             {section.links.map((link) => (
-              <li key={link.to}>
-                <NavItem link={link} onPick={onPick} labels={labels} />
+              <li key={link.to} className={iconOnly ? '' : 'w-full'}>
+                <SideLink link={link} labels={labels} onPick={onPick} />
               </li>
             ))}
           </ul>
         </div>
       ))}
-    </div>
-  );
-}
-
-// ---------- top menu, style "Big buttons": one straight row of same-size 3D buttons ----------
-// When the window is too narrow, the row scrolls sideways instead of wrapping.
-function ButtonRow({ labels }) {
-  return (
-    <div className="overflow-x-auto">
-      <div className="mx-auto flex w-max gap-6 px-1 pb-3 pt-1">
-        {topSections.map((section) => (
-          <div key={section.title} role="group" aria-label={section.title}>
-            <GroupTitle title={section.title} compact={labels === 'icons'} />
-            <ul className="flex gap-2.5">
-              {section.links.map((link) => (
-                <li key={link.to}>
-                  <NavItem link={link} labels={labels} tile />
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }
@@ -418,7 +264,7 @@ function TopLink({ link, labels }) {
 function SlimBar({ labels }) {
   return (
     <ul className="flex items-center">
-      {topSections.map((section, i) => (
+      {menuSections.map((section, i) => (
         <li key={section.title} className="flex items-center">
           {i > 0 && <span className="mx-[8px] h-[16px] w-px bg-line" aria-hidden="true" />}
           <ul className="flex items-center" aria-label={section.title}>
@@ -447,9 +293,35 @@ function Brand() {
   );
 }
 
-// the round button with the user's initials, and the small menu it opens.
-// up: the menu opens upwards (at the bottom of the narrow side menu).
-function AccountMenu({ user, onLogout, up = false, compact = false }) {
+// the settings shortcut beside the account button
+function SettingsButton() {
+  return (
+    <Tip label="Settings" side="bottom">
+      <NavLink
+        to={settingsLink.to}
+        aria-label="Settings"
+        className="flex h-[40px] w-[40px] items-center justify-center rounded-full border border-line text-muted transition-colors hover:border-paper hover:text-paper aria-[current=page]:border-brass aria-[current=page]:text-brass"
+      >
+        <Icon d={settingsLink.icon} />
+      </NavLink>
+    </Tip>
+  );
+}
+
+// the top right corner of every page: settings, then the account button
+// showName: the name beside the initials (left out in the top bar, where the pages need the room)
+function AccountCorner({ user, onLogout, showName = true }) {
+  return (
+    <div className="flex shrink-0 items-center gap-[10px]">
+      <SettingsButton />
+      <AccountMenu user={user} onLogout={onLogout} showName={showName} />
+    </div>
+  );
+}
+
+// the account button at the top right: the user's initials and name. It opens a small menu
+// with Profile, Settings and Log out.
+function AccountMenu({ user, onLogout, showName = true }) {
   const [open, setOpen] = useState(false);
   const box = useRef(null);
   const initials = (user?.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
@@ -475,29 +347,28 @@ function AccountMenu({ user, onLogout, up = false, compact = false }) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Account menu"
-        className={`flex items-center gap-[8px] rounded-full border border-line p-[4px] text-muted transition-colors hover:border-paper hover:text-paper ${compact ? '' : 'pr-[12px]'}`}
+        className="flex items-center gap-[10px] rounded-full border border-line p-[4px] pr-[12px] text-muted transition-colors hover:border-paper hover:text-paper"
       >
-        <span className="flex h-[32px] w-[32px] items-center justify-center rounded-full bg-brass font-mono text-[12px] font-bold text-night">{initials}</span>
-        {!compact && (
-          <svg viewBox="0 0 24 24" className={`h-[16px] w-[16px] transition-transform ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <path d="M6 9l6 6 6-6" />
-          </svg>
-        )}
+        <span className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-full bg-brass font-mono text-[12px] font-bold text-night">{initials}</span>
+        {showName && <span className="hidden max-w-[160px] truncate text-[13px] font-semibold text-paper lg:inline">{user?.name}</span>}
+        <svg viewBox="0 0 24 24" className={`h-[16px] w-[16px] shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" />
+        </svg>
       </button>
       {open && (
-        <div role="menu" className={`absolute z-50 w-64 border border-line bg-surface p-2 shadow-2xl ${up ? 'bottom-full left-0 mb-2' : 'right-0 top-full mt-2'}`}>
+        <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-64 rounded-md border border-line bg-surface p-2 shadow-2xl">
           <div className="border-b border-line px-3 pb-3 pt-2">
             <p className="truncate text-sm font-semibold text-paper">{user?.name}</p>
             <p className="truncate font-mono text-xs text-muted">{user?.email || user?.phone}</p>
           </div>
           <div className="py-1">
-            {accountLinks.map((link) => (
+            {[...accountLinks].reverse().map((link) => (
               <NavLink
                 key={link.to}
                 to={link.to}
                 role="menuitem"
                 onClick={() => setOpen(false)}
-                className="flex items-center gap-3 px-3 py-2 text-sm text-muted hover:bg-raised hover:text-paper aria-[current=page]:text-brass"
+                className="flex items-center gap-3 rounded px-3 py-2 text-sm text-muted hover:bg-raised hover:text-paper aria-[current=page]:text-brass"
               >
                 <Icon d={link.icon} />
                 {link.label}
@@ -519,19 +390,6 @@ function AccountMenu({ user, onLogout, up = false, compact = false }) {
   );
 }
 
-// the signed-in user, on a card with the template's barcode (wide side menu)
-function MemberCard({ user, onLogout }) {
-  return (
-    <div className="border-2 border-dashed border-line p-3">
-      <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-muted">Signed in as</p>
-      <p className="mt-1 truncate font-grunge text-24 uppercase leading-none text-paper">{user?.name}</p>
-      <p className="truncate font-mono text-xs text-muted">{user?.email || user?.phone}</p>
-      <img src="/ui/barcode.svg" alt="" className="mt-2 h-6 w-auto opacity-80" />
-      <button onClick={onLogout} className="btn-ghost mt-3 w-full">Log out</button>
-    </div>
-  );
-}
-
 export default function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -541,68 +399,44 @@ export default function Layout() {
   useAppearance(settings);
   // these apply to wide screens; a phone always uses the Menu button
   const menuOnTop = settings.menuPosition === 'top';
-  const topStyle = settings.topMenuStyle === 'buttons' ? 'buttons' : 'bar';
   const labels = ['names', 'icons'].includes(settings.menuLabels) ? settings.menuLabels : 'both';
+  const iconOnly = labels === 'icons';
 
   const handleLogout = async () => {
     await logout();
     navigate('/login');
   };
 
-  let desktopMenu;
-  if (menuOnTop && topStyle === 'bar') {
-    desktopMenu = (
-      <header className="sticky top-0 z-40 hidden border-b border-line bg-night/95 backdrop-blur md:block">
-        <div className="flex h-[64px] items-center gap-[24px] px-[24px] lg:px-[40px]">
-          <Brand />
-          <nav className="flex min-w-0 flex-1 justify-center" aria-label="Main">
-            <SlimBar labels={labels} />
-          </nav>
-          <AccountMenu user={user} onLogout={handleLogout} />
-        </div>
-      </header>
-    );
-  } else if (menuOnTop) {
-    desktopMenu = (
-      <header className="hidden border-b-2 border-paper bg-night/80 px-6 pb-2 pt-4 md:block lg:px-10">
-        <div className="flex items-center justify-between gap-6 border-b border-line pb-4">
-          <Brand />
-          <AccountMenu user={user} onLogout={handleLogout} />
-        </div>
-        <nav className="mt-4" aria-label="Main">
-          <ButtonRow labels={labels} />
-        </nav>
-      </header>
-    );
-  } else {
-    const narrow = labels === 'icons';
-    desktopMenu = (
-      <aside className={`hidden shrink-0 flex-col border-r-2 border-paper bg-night/70 md:sticky md:top-0 md:flex md:h-screen md:overflow-y-auto ${narrow ? 'p-4 md:w-28' : 'p-6 md:w-72'}`}>
-        {narrow ? (
-          <Link to="/" className="flex justify-center" aria-label="Kaajkormo, Today">
-            <img src="/ui/symbol-white.svg" alt="" className="h-7 w-auto" />
-          </Link>
-        ) : (
-          <Logo />
-        )}
-        <nav className="mt-8" aria-label="Main">
-          <NavList labels={labels} />
-        </nav>
-        <div className="mt-auto pt-6">
-          {narrow ? (
-            <div className="flex justify-center"><AccountMenu user={user} onLogout={handleLogout} up compact /></div>
-          ) : (
-            <MemberCard user={user} onLogout={handleLogout} />
-          )}
-        </div>
-      </aside>
-    );
-  }
-
   return (
     <div className={`flex min-h-screen flex-col ${menuOnTop ? '' : 'md:flex-row'}`}>
-      <style>{keyStyles}</style>
-      {desktopMenu}
+      <style>{menuStyles}</style>
+
+      {menuOnTop ? (
+        /* desktop: one slim bar at the top */
+        <header className="sticky top-0 z-40 hidden border-b border-line bg-night/95 backdrop-blur md:block">
+          <div className="flex h-[64px] items-center gap-[16px] px-[24px] lg:px-[32px]">
+            <Brand />
+            <nav className="flex min-w-0 flex-1 justify-center" aria-label="Main">
+              <SlimBar labels={labels} />
+            </nav>
+            <AccountCorner user={user} onLogout={handleLogout} showName={false} />
+          </div>
+        </header>
+      ) : (
+        /* desktop: slim side menu */
+        <aside className={`hidden shrink-0 flex-col border-r border-line bg-night/70 md:sticky md:top-0 md:flex md:h-screen md:overflow-y-auto ${iconOnly ? 'w-[72px] items-center px-[12px] py-5' : 'w-[240px] px-[16px] py-5'}`}>
+          {iconOnly ? (
+            <Link to="/" className="flex h-[40px] items-center justify-center" aria-label="Kaajkormo, Today">
+              <img src="/ui/symbol-white.svg" alt="" className="h-6 w-auto" />
+            </Link>
+          ) : (
+            <div className="flex h-[40px] items-center px-1"><Brand /></div>
+          )}
+          <nav className="mt-8 w-full" aria-label="Main">
+            <SideNav labels={labels} />
+          </nav>
+        </aside>
+      )}
 
       {/* phone: top bar + full screen menu, as in the template */}
       <header className="flex items-center justify-between border-b-2 border-paper bg-night/80 px-4 py-3 md:hidden">
@@ -615,16 +449,24 @@ export default function Layout() {
             <button onClick={() => setMenuOpen(false)} aria-label="Close navigation" className="btn-ghost !px-3 !text-xl">Close</button>
           </div>
           <nav className="mx-auto mt-6 max-w-sm" aria-label="Main">
-            <NavList onPick={() => setMenuOpen(false)} />
+            <SideNav list={sections} onPick={() => setMenuOpen(false)} />
           </nav>
-          <div className="mx-auto mt-8 max-w-sm">
-            <MemberCard user={user} onLogout={handleLogout} />
+          <div className="mx-auto mt-8 max-w-sm border-t border-line pt-4">
+            <p className="truncate text-sm font-semibold text-paper">{user?.name}</p>
+            <p className="truncate font-mono text-xs text-muted">{user?.email || user?.phone}</p>
+            <button onClick={handleLogout} className="btn-ghost mt-3 w-full">Log out</button>
           </div>
         </div>
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <main className="flex-1 p-4 md:p-10">
+        {!menuOnTop && (
+          /* desktop with the side menu: settings and account at the top right */
+          <div className="sticky top-0 z-30 hidden h-[64px] items-center justify-end border-b border-line bg-night/95 px-[24px] backdrop-blur md:flex lg:px-[40px]">
+            <AccountCorner user={user} onLogout={handleLogout} />
+          </div>
+        )}
+        <main className="flex-1 p-4 md:p-6 xl:p-10">
           <Outlet />
         </main>
         <footer className="px-4 pb-6 md:px-10">

@@ -166,30 +166,20 @@ export default function Settings() {
       <section className="card space-y-6">
         <div>
           <h2 className="heading text-32">Appearance</h2>
-          <p className="mt-1 text-sm text-muted">Changes show after Save settings, on every device you log in on. On a phone the menu always opens from the Menu button.</p>
+          <p className="mt-1 text-sm text-muted">Changes show after Save settings, on every device you log in on. Settings and your profile are always at the top right. On a phone the menu opens from the Menu button.</p>
         </div>
 
         <Choices
           name="menuPosition" legend="Menu position" value={form.menuPosition || 'side'} onChange={set('menuPosition')}
           options={[
             { value: 'side', label: 'Side', hint: 'A column on the left', visual: <Sketch kind="side" /> },
-            { value: 'top', label: 'Top', hint: 'Across the top of the page', visual: <Sketch kind="top" /> },
+            { value: 'top', label: 'Top', hint: 'A slim bar across the top of the page', visual: <Sketch kind="bar" /> },
           ]}
         />
 
-        {(form.menuPosition || 'side') === 'top' && (
-          <Choices
-            name="topMenuStyle" legend="Top menu style" value={form.topMenuStyle || 'bar'} onChange={set('topMenuStyle')}
-            options={[
-              { value: 'bar', label: 'Slim bar', hint: 'One thin line that stays at the top', visual: <Sketch kind="bar" /> },
-              { value: 'buttons', label: 'Big buttons', hint: 'A row of 3D buttons', visual: <Sketch kind="buttons" /> },
-            ]}
-          />
-        )}
-
         <Choices
           name="menuLabels" legend="Menu labels" value={form.menuLabels || 'both'} onChange={set('menuLabels')} columns={3}
-          hint="In the slim bar, small windows show icons only, so the bar stays on one line."
+          hint="With Icons only, point at an icon to see its name. In the top bar, small windows show icons so the bar stays on one line."
           options={[
             { value: 'both', label: 'Icons and names' },
             { value: 'names', label: 'Names only' },
