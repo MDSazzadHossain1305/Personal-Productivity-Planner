@@ -179,7 +179,7 @@ export default function Settings() {
 
         <Choices
           name="menuLabels" legend="Menu labels" value={form.menuLabels || 'both'} onChange={set('menuLabels')} columns={3}
-          hint="With Icons only, point at an icon to see its name. In the top bar, small windows show icons so the bar stays on one line."
+          hint="With Icons only, point at an icon to see its name. If the top bar has no room for everything on a small window, it leaves out the icons first, then the names."
           options={[
             { value: 'both', label: 'Icons and names' },
             { value: 'names', label: 'Names only' },
