@@ -13,6 +13,16 @@ const NUMBERS = {
   breakMinutes: [1, 60, 'Break duration'],
 };
 
+// settings with a fixed list of choices: [the choices, name shown in the error message]
+const CHOICES = {
+  weekStartsOn: [['sunday', 'monday'], 'Week start'],
+  menuPosition: [['side', 'top'], 'Menu position'],
+  topMenuStyle: [['bar', 'buttons'], 'Top menu style'],
+  menuLabels: [['both', 'names', 'icons'], 'Menu labels'],
+  accent: [['gold', 'green', 'blue', 'rose', 'purple'], 'Accent colour'],
+  textSize: [['normal', 'large', 'xlarge'], 'Text size'],
+};
+
 // GET /api/settings
 router.get('/', (req, res) => res.json({ settings: req.user.settings }));
 
@@ -45,9 +55,11 @@ router.put('/', async (req, res) => {
     }
   }
 
-  if (body.weekStartsOn !== undefined) {
-    if (!['sunday', 'monday'].includes(body.weekStartsOn)) return res.status(400).json({ message: 'Week must start on sunday or monday' });
-    settings.weekStartsOn = body.weekStartsOn;
+  // settings that are one word out of a fixed list
+  for (const [key, [choices, label]] of Object.entries(CHOICES)) {
+    if (body[key] === undefined) continue;
+    if (!choices.includes(body[key])) return res.status(400).json({ message: `${label} must be one of: ${choices.join(', ')}` });
+    settings[key] = body[key];
   }
 
   await req.user.save();
