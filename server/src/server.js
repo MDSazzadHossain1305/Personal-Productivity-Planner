@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import './timezone.js'; // Bangladesh time for every date and time
 import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
@@ -6,6 +7,7 @@ import { fixUserIndexes } from './models.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { activityAlerts } from './activity.js';
 import authRoutes from './routes/auth.js';
 import noteRoutes from './routes/notes.js';
 import taskRoutes from './routes/tasks.js';
@@ -28,6 +30,8 @@ app.use(express.json());
 
 // ---- API ----
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
+// a notification for every task, event, goal, habit, reminder and focus session that is saved
+app.use('/api', activityAlerts);
 app.use('/api/auth', authRoutes);
 app.use('/api/notes', noteRoutes);
 app.use('/api/tasks', taskRoutes);

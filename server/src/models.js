@@ -43,6 +43,7 @@ const userSchema = new Schema({
       events: { type: Boolean, default: true },
       goals: { type: Boolean, default: true },
       habits: { type: Boolean, default: true },
+      focus: { type: Boolean, default: true },
     },
     dailyTaskGoal: { type: Number, default: 3, min: 1, max: 50 },     // tasks to finish per day
     dailyFocusGoal: { type: Number, default: 50, min: 5, max: 720 },  // focus minutes per day

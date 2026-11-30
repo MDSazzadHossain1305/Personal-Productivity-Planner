@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Logo, { BANGLA_NAME } from './Logo';
 import { FrameBottom } from './Grunge';
+import NotificationBell from './NotificationBell';
 
 // The menu, grouped by what the pages are for. Each page has a small line icon (24 x 24 drawing).
 // How it is shown is chosen in Settings > Appearance:
@@ -82,6 +83,12 @@ function useAppearance(settings) {
 
 // the name labels beside icons (see Tip). Added with a <style> tag, so they stay with the menu.
 const menuStyles = `
+/* a notification card sliding in at the bottom right */
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+.toast-in { animation: toast-in 0.2s ease-out; }
 /* the name label that appears next to an icon (see Tip) */
 @keyframes tip-in {
   from { opacity: 0; }
@@ -334,11 +341,12 @@ function SettingsButton() {
   );
 }
 
-// the top right corner of every page: settings, then the account button
+// the top right corner of every page: notifications, settings, then the account button
 // showName: the name beside the initials (left out in the top bar, where the pages need the room)
-function AccountCorner({ user, onLogout, showName = true }) {
+function AccountCorner({ user, onLogout, showName = true, bellHidden = false }) {
   return (
     <div className="flex shrink-0 items-center gap-[10px]">
+      {!bellHidden && <NotificationBell Tip={Tip} />}
       <SettingsButton />
       <AccountMenu user={user} onLogout={onLogout} showName={showName} />
     </div>
@@ -416,10 +424,25 @@ function AccountMenu({ user, onLogout, showName = true }) {
   );
 }
 
+// true on a phone-sized screen (below Tailwind's md, 768px): only one notification bell is
+// mounted at a time, so alerts never pop up twice
+function useIsPhone() {
+  const query = '(max-width: 767px)';
+  const [phone, setPhone] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const onChange = () => setPhone(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return phone;
+}
+
 export default function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const isPhone = useIsPhone();
 
   const settings = user?.settings || {};
   useAppearance(settings);
@@ -445,7 +468,7 @@ export default function Layout() {
             <nav className="flex min-w-0 flex-1 overflow-x-auto" aria-label="Main">
               <SlimBar labels={labels} />
             </nav>
-            <AccountCorner user={user} onLogout={handleLogout} showName={false} />
+            <AccountCorner user={user} onLogout={handleLogout} showName={false} bellHidden={isPhone} />
           </div>
         </header>
       ) : (
@@ -465,9 +488,12 @@ export default function Layout() {
       )}
 
       {/* phone: top bar + full screen menu, as in the template */}
-      <header className="flex items-center justify-between border-b-2 border-paper bg-night/80 px-4 py-3 md:hidden">
-        <Logo />
-        <button onClick={() => setMenuOpen(true)} aria-label="Open navigation" className="btn-ghost !px-3 !text-xl">Menu</button>
+      <header className="flex items-center justify-between gap-3 border-b-2 border-paper bg-night/80 px-4 py-3 md:hidden">
+        <div className="min-w-0 [&_p.font-grunge]:!text-[30px]"><Logo /></div>
+        <div className="flex shrink-0 items-center gap-2">
+          {isPhone && <NotificationBell compact />}
+          <button onClick={() => setMenuOpen(true)} aria-label="Open navigation" className="btn-ghost !px-3 !text-xl">Menu</button>
+        </div>
       </header>
       {menuOpen && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-night p-6 md:hidden">
@@ -489,7 +515,7 @@ export default function Layout() {
         {!menuOnTop && (
           /* desktop with the side menu: settings and account at the top right */
           <div className="sticky top-0 z-30 hidden h-[64px] items-center justify-end border-b border-line bg-night/95 px-[24px] backdrop-blur md:flex lg:px-[40px]">
-            <AccountCorner user={user} onLogout={handleLogout} />
+            <AccountCorner user={user} onLogout={handleLogout} bellHidden={isPhone} />
           </div>
         )}
         <main className="flex-1 p-4 md:p-6 xl:p-10">
