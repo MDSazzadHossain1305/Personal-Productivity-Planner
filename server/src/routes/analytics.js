@@ -3,19 +3,21 @@ import { Task } from '../models.js';
 import { FocusSession, Habit } from '../models2.js';
 import { requireAuth } from '../auth.js';
 import { iso, todayISO } from '../dates.js';
-import { PERIODS, buildReport, makeBuckets } from '../analytics.js';
+import { PERIODS, buildReport, plan } from '../analytics.js';
 
 const router = Router();
 router.use(requireAuth);
 
-// GET /api/analytics?period=daily|weekly|monthly
-// -> one entry per day / week / month with tasks completed, focus minutes, habit check-ins and the score
+// GET /api/analytics?period=daily|weekly|monthly&page=YYYY-MM (daily, weekly) or YYYY (monthly)
+// -> one calendar page: the days or weeks of a month, or the months of a year, each with tasks completed,
+//    focus minutes, habit check-ins and the score. Without page: the month or year with today in it.
 router.get('/', async (req, res) => {
   const period = PERIODS[req.query.period] ? req.query.period : 'daily';
   const userId = req.user.id;
   const today = todayISO();
   const settings = req.user.settings;
-  const from = makeBuckets(period, today, settings?.weekStartsOn)[0].from;
+  const page = typeof req.query.page === 'string' ? req.query.page : '';
+  const { from } = plan(period, today, settings?.weekStartsOn, page);
   const [y, m, d] = from.split('-').map(Number);
 
   const [tasks, focus, habits] = await Promise.all([
@@ -29,7 +31,7 @@ router.get('/', async (req, res) => {
     focus: focus.map((f) => ({ date: f.date, minutes: f.actualMinutes, completed: f.completed })),
     habits: habits.map((h) => ({ frequency: h.frequency, created: iso(h.createdAt), completions: h.completions })),
   };
-  res.json(buildReport(period, data, settings, today));
+  res.json(buildReport(period, data, settings, today, page));
 });
 
 export default router;
