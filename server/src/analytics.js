@@ -5,7 +5,7 @@ import { habitLoad, productivityScore } from './scoring.js';
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dayLabel = (s) => `${parse(s).getDate()} ${MONTHS[parse(s).getMonth()]}`;
 
-export const PERIODS = { daily: 14, weekly: 8, monthly: 6 }; // how many bars each view shows
+export const PERIODS = { daily: 30, weekly: 4, monthly: 12 }; // how many bars each view shows: a month of days, a month of weeks, a year of months
 
 // first day of the week that contains date s
 export function weekStart(s, weekStartsOn = 'sunday') {

@@ -23,21 +23,23 @@ function Change({ value }) {
 // a bar chart made of plain boxes: one column per day, week or month
 function BarChart({ buckets, metric }) {
   const max = Math.max(1, ...buckets.map((b) => b[metric.id]));
+  // 30 days need more room than 4 weeks: on a small screen the chart scrolls sideways instead
+  const minWidth = `${Math.max(32, buckets.length * 2.4)}rem`;
   return (
     <div className="overflow-x-auto">
-      <div className="flex h-64 min-w-[32rem] items-end gap-2 border-b-2 border-paper" role="img" aria-label={`${metric.label} bar chart`}>
+      <div style={{ minWidth }} className="flex h-64 items-end gap-1 border-b-2 border-paper sm:gap-2" role="img" aria-label={`${metric.label} bar chart`}>
         {buckets.map((b, i) => {
           const value = b[metric.id];
           const last = i === buckets.length - 1;
           return (
             <div key={b.from} className="flex h-full flex-1 flex-col items-center justify-end gap-1" title={`${b.label}: ${value}${metric.unit}`}>
-              <span className="text-xs tabular-nums text-muted">{value}</span>
+              <span className={`tabular-nums text-muted ${buckets.length > 14 ? 'text-[10px]' : 'text-xs'}`}>{value}</span>
               <div className={`w-full ${last ? 'bg-brass' : 'bg-paper'}`} style={{ height: `${(value / max) * 85}%`, minHeight: value ? 2 : 0 }} />
             </div>
           );
         })}
       </div>
-      <div className="flex min-w-[32rem] gap-2 pt-1">
+      <div style={{ minWidth }} className="flex gap-1 pt-1 sm:gap-2">
         {buckets.map((b) => (
           <span key={b.from} className="flex-1 text-center text-[10px] leading-tight text-faint">{b.label}</span>
         ))}
