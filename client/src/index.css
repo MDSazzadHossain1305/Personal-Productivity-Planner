@@ -184,3 +184,11 @@
   /* pressed-in letters: a thin white line under them */
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
 }
+/* the logo's clock hands sweep from twelve into place once (Mark with animated) */
+@keyframes k-hand { from { transform: rotate(var(--k-from, -90deg)); } }
+.k-hand {
+  transform-box: view-box;
+  transform-origin: 24px 24px;
+  animation: k-hand 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both;
+}
+@media (prefers-reduced-motion: reduce) { .k-hand { animation: none; } }
