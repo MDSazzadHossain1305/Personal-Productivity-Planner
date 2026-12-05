@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import GuestButton from '../components/GuestButton';
 import { Barcode, Container, Dropdown, FrameBottom, GLink, Heading, ImageFrame, Symbol, Text } from '../components/Grunge';
 
 const sections = [
@@ -32,6 +33,7 @@ const features = [
 
 const faq = [
   ['Does it cost anything?', 'No. Kaajkormo is a university capstone project and is free to use.'],
+  ['Can I try it without an account?', 'Yes. Choose "Or try it as a guest". A guest can use every feature, and everything added as a guest is deleted at logout, or after 12 hours if the tab is simply closed.'],
   ['Who can see my data?', 'Only you. Every task, note, goal and habit is stored against your account, and passwords are saved as a hash, never as plain text.'],
   ['Do I have to install anything?', 'No. It runs in the browser on a laptop or a phone.'],
   ['Will reminders reach me by email?', 'Not yet. Notifications are shown inside the website, on the Reminders page.'],
@@ -176,12 +178,16 @@ export default function Landing() {
       <main className="flex flex-col gap-28 lg:gap-40 xl:gap-48">
         {/* hero */}
         <Container variant="xl" className="min-h-screen !gap-8">
-          <Text variant="xl" className="w-full text-paper md:max-w-1/2 lg:max-w-1/3">
-            One planner for your tasks, calendar, notes, goals, habits and focus time.
-          </Text>
           <div className="flex flex-col gap-8 md:flex-row">
             <div className="flex flex-col items-start gap-4 md:flex-2">
-              <GLink variant="button" to={start}>{user ? 'Open your planner' : 'Start planning'}</GLink>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                <GLink variant="button" to={start}>{user ? 'Open your planner' : 'Start planning'}</GLink>
+                {!user && (
+                  <GuestButton className="cursor-pointer font-grunge text-24 uppercase tracking-wide text-paper underline decoration-2 underline-offset-4 hover:text-muted">
+                    Or try it as a guest
+                  </GuestButton>
+                )}
+              </div>
               <Heading as="h1" size="h1">Kaaj kormo</Heading>
             </div>
             <div className="h-[420px] flex-1 md:h-[500px]">
