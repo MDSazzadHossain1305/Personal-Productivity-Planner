@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Logo, { Mark } from './Logo';
-import { FrameBottom } from './Grunge';
 import NotificationBell from './NotificationBell';
 
 // The menu, grouped by what the pages are for. Each page has a small line icon (24 x 24 drawing).
@@ -317,7 +316,7 @@ function SlimBar({ labels }) {
 function Brand() {
   return (
     <Link to="/" className="flex shrink-0 items-center" aria-label="Kaajkormo, Today">
-      <Logo size="sm" />
+      <Logo size="menu" />
     </Link>
   );
 }
@@ -470,10 +469,10 @@ export default function Layout() {
         </header>
       ) : (
         /* desktop: slim side menu */
-        <aside className={`hidden shrink-0 flex-col border-r border-line bg-night/70 md:sticky md:top-0 md:flex md:h-screen md:overflow-y-auto ${iconOnly ? 'w-[72px] items-center px-[12px] py-5' : 'w-[240px] px-[16px] py-5'}`}>
+        <aside className={`hidden shrink-0 flex-col border-r border-line bg-night/70 md:sticky md:top-0 md:flex md:h-screen md:overflow-y-auto md:overflow-x-hidden ${iconOnly ? 'w-[72px] items-center px-[12px] py-5' : 'w-[240px] px-[16px] py-5'}`}>
           {iconOnly ? (
             <Link to="/" className="flex h-[40px] items-center justify-center" aria-label="Kaajkormo, Today">
-              <Mark className="h-10 w-10" />
+              <Mark className="h-11 w-11" />
             </Link>
           ) : (
             <div className="flex items-center px-1"><Brand /></div>
@@ -486,7 +485,7 @@ export default function Layout() {
 
       {/* phone: top bar + full screen menu, as in the template */}
       <header className="flex items-center justify-between gap-3 border-b-2 border-paper bg-night/80 px-4 py-3 md:hidden">
-        <Link to="/" className="min-w-0" aria-label="Kaajkormo, Today"><Logo size="sm" /></Link>
+        <Link to="/" className="min-w-0" aria-label="Kaajkormo, Today"><Logo size="menu" /></Link>
         <div className="flex shrink-0 items-center gap-2">
           {isPhone && <NotificationBell compact />}
           <button onClick={() => setMenuOpen(true)} aria-label="Open navigation" className="btn-ghost !px-3 !text-xl">Menu</button>
@@ -525,8 +524,7 @@ export default function Layout() {
           <Outlet />
         </main>
         <footer className="px-4 pb-6 md:px-10">
-          <FrameBottom />
-          <p className="mt-2 text-center text-xs text-muted">
+          <p className="border-t border-line pt-4 text-center text-xs text-muted">
             Kaajkormo &copy; {new Date().getFullYear()} / SE331 Group 04
           </p>
         </footer>

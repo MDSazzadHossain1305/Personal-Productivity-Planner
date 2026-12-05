@@ -28,9 +28,11 @@ export function Mark({ className = 'h-12 w-12', animated = false }) {
 // the logo: the clock tile at the height of the two text lines, the name in spaced capitals,
 // and the Bangla name in gold with "personal planner" beside it
 const SIZES = {
-  sm: { mark: 'h-[38px] w-[38px]', gap: 'gap-3', name: 'text-[15px]', sub: 'mt-1.5 text-[9px]', bn: 'text-[11px]' },
-  md: { mark: 'h-[52px] w-[52px]', gap: 'gap-4', name: 'text-[22px]', sub: 'mt-2 text-[10px]', bn: 'text-[13px]' },
-  lg: { mark: 'h-[76px] w-[76px]', gap: 'gap-5', name: 'text-[32px]', sub: 'mt-3 text-xs', bn: 'text-base' },
+  // menu: the larger logo for the side and top menus, name and Bangla name only (fits 240px)
+  menu: { mark: 'h-[46px] w-[46px]', gap: 'gap-3.5', name: 'text-[16px] tracking-[0.3em]', sub: 'mt-2', bn: 'text-[13px]', short: true },
+  sm: { mark: 'h-[38px] w-[38px]', gap: 'gap-3', name: 'text-[15px]', sub: 'mt-1.5 gap-2 text-[8px] tracking-[0.2em]', bn: 'text-[10.5px]' },
+  md: { mark: 'h-[52px] w-[52px]', gap: 'gap-4', name: 'text-[22px]', sub: 'mt-2 gap-2.5 text-[10px] tracking-[0.32em]', bn: 'text-[13px]' },
+  lg: { mark: 'h-[76px] w-[76px]', gap: 'gap-5', name: 'text-[32px]', sub: 'mt-3 gap-2.5 text-xs tracking-[0.32em]', bn: 'text-base' },
 };
 
 export default function Logo({ size = 'md', animated = false }) {
@@ -39,10 +41,10 @@ export default function Logo({ size = 'md', animated = false }) {
     <div className={`flex items-center text-paper ${s.gap}`}>
       <Mark className={s.mark} animated={animated} />
       <div className="leading-none">
-        <p className={`font-mono font-semibold uppercase tracking-[0.42em] text-paper ${s.name}`}>Kaajkormo</p>
-        <p className={`flex items-baseline gap-2.5 font-mono uppercase tracking-[0.32em] text-muted ${s.sub}`}>
+        <p className={`whitespace-nowrap font-mono font-semibold uppercase text-paper ${s.name.includes('tracking') ? '' : 'tracking-[0.42em]'} ${s.name}`}>Kaajkormo</p>
+        <p className={`flex items-baseline whitespace-nowrap font-mono uppercase text-muted ${s.sub}`}>
           <span className={`normal-case tracking-normal text-gold ${s.bn}`}>{BANGLA_NAME}</span>
-          Personal planner
+          {!s.short && 'Personal planner'}
         </p>
       </div>
     </div>

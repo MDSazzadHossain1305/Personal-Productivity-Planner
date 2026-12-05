@@ -54,11 +54,10 @@ export function Symbol({ dark = false, className = '' }) {
   return <img src={dark ? '/ui/symbol.svg' : '/ui/symbol-white.svg'} alt="" width="36" height="20" className={className} />;
 }
 
-// photo in a white frame with a barcode above it
+// photo in a white frame
 export function ImageFrame({ src, alt, className = '' }) {
   return (
-    <div className={`flex h-full w-full flex-col items-end gap-2 ${className}`}>
-      <Barcode />
+    <div className={`flex h-full w-full flex-col ${className}`}>
       <div className="h-full min-h-0 w-full border-2 border-paper p-4">
         <img src={src} alt={alt} className="photo" />
       </div>
