@@ -10,8 +10,9 @@ export default function AuthLayout({ title, subtitle, children }) {
       </section>
 
       <section className="w-full lg:flex-1">
-        <Link to="/welcome" aria-label="Kaajkormo home"><Logo /></Link>
-        <h1 className="heading mt-10 text-80 md:text-96">{title}</h1>
+        <Link to="/welcome" aria-label="Kaajkormo home" className="inline-block"><Logo /></Link>
+        <div className="mt-8 h-px w-full bg-line" aria-hidden="true" />
+        <h1 className="heading mt-8 text-80 md:text-96">{title}</h1>
         <p className="mt-3 text-sm text-muted">{subtitle}</p>
         <div className="mt-8 border-2 border-paper bg-night/60 p-6">{children}</div>
         <div className="mt-4"><FrameBottom /></div>

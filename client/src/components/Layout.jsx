@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import Logo, { BANGLA_NAME } from './Logo';
+import Logo, { Mark } from './Logo';
 import { FrameBottom } from './Grunge';
 import NotificationBell from './NotificationBell';
 
@@ -316,12 +316,8 @@ function SlimBar({ labels }) {
 // the name, small, for the top menu; a click goes to Today
 function Brand() {
   return (
-    <Link to="/" className="flex shrink-0 items-center gap-[10px]" aria-label="Kaajkormo, Today">
-      <img src="/ui/symbol-white.svg" alt="" className="h-[20px] w-auto" />
-      <span className="leading-none">
-        <span className="block font-grunge text-[32px] uppercase tracking-wide text-paper">Kaajkormo</span>
-        <span className="block font-sans text-[10px] text-muted">{BANGLA_NAME} / planner</span>
-      </span>
+    <Link to="/" className="flex shrink-0 items-center" aria-label="Kaajkormo, Today">
+      <Logo size="sm" />
     </Link>
   );
 }
@@ -477,10 +473,10 @@ export default function Layout() {
         <aside className={`hidden shrink-0 flex-col border-r border-line bg-night/70 md:sticky md:top-0 md:flex md:h-screen md:overflow-y-auto ${iconOnly ? 'w-[72px] items-center px-[12px] py-5' : 'w-[240px] px-[16px] py-5'}`}>
           {iconOnly ? (
             <Link to="/" className="flex h-[40px] items-center justify-center" aria-label="Kaajkormo, Today">
-              <img src="/ui/symbol-white.svg" alt="" className="h-6 w-auto" />
+              <Mark className="h-10 w-10" />
             </Link>
           ) : (
-            <div className="flex h-[40px] items-center px-1"><Brand /></div>
+            <div className="flex items-center px-1"><Brand /></div>
           )}
           <nav className="mt-8 w-full" aria-label="Main">
             <SideNav labels={labels} />
@@ -490,7 +486,7 @@ export default function Layout() {
 
       {/* phone: top bar + full screen menu, as in the template */}
       <header className="flex items-center justify-between gap-3 border-b-2 border-paper bg-night/80 px-4 py-3 md:hidden">
-        <div className="min-w-0 [&_p.font-grunge]:!text-[30px]"><Logo /></div>
+        <Link to="/" className="min-w-0" aria-label="Kaajkormo, Today"><Logo size="sm" /></Link>
         <div className="flex shrink-0 items-center gap-2">
           {isPhone && <NotificationBell compact />}
           <button onClick={() => setMenuOpen(true)} aria-label="Open navigation" className="btn-ghost !px-3 !text-xl">Menu</button>
