@@ -4,23 +4,23 @@ export const BANGLA_NAME = 'কাজকর্ম';
 // The Kaajkormo mark: a K that is also a clock. Its upright is the 12-to-6 line and its two
 // arms are the hands, the long one in gold: your day, planned hour by hour. It sits on a dark
 // tile like an app icon; the same drawing is the browser icon, the phone icons and the link
-// preview picture. Its gold is fixed (--color-gold), so it stays gold whatever accent colour
-// a user picks in Settings. With `animated`, the hands sweep from twelve into place once, on arrival.
+// preview picture. Its gold follows the accent colour picked in Settings (gold by default),
+// so a user who picks blue gets a blue ring, hand and Bangla name. With `animated`, the hands sweep from twelve into place once, on arrival.
 export function Mark({ className = 'h-12 w-12', animated = false }) {
   const hand = animated ? 'k-hand' : undefined;
   return (
     <svg viewBox="0 0 48 48" fill="none" className={`shrink-0 ${className}`} aria-hidden="true">
       <rect x="1" y="1" width="46" height="46" rx="11" fill="#121110" />
-      <circle cx="24" cy="24" r="17.6" stroke="var(--color-gold)" strokeOpacity="0.7" strokeWidth="0.9" />
-      <path d="M39.6 24h-3M8.4 24h3" stroke="var(--color-gold)" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="24" cy="24" r="17.6" stroke="var(--color-brass)" strokeOpacity="0.7" strokeWidth="0.9" />
+      <path d="M39.6 24h-3M8.4 24h3" stroke="var(--color-brass)" strokeWidth="1.5" strokeLinecap="round" />
       <path
         d="M31.8 10.49l-.85 1.47M37.51 16.2l-1.47.85M37.51 31.8l-1.47-.85M31.8 37.51l-.85-1.47M16.2 37.51l.85-1.47M10.49 31.8l1.47-.85M10.49 16.2l1.47.85M16.2 10.49l.85 1.47"
-        stroke="var(--color-gold)" strokeOpacity="0.6" strokeWidth="0.8" strokeLinecap="round"
+        stroke="var(--color-brass)" strokeOpacity="0.6" strokeWidth="0.8" strokeLinecap="round"
       />
       <path d="M24 10.8v26.4" stroke="var(--color-paper)" strokeWidth="4.2" strokeLinecap="round" />
       <path d="M24 24l8.8-9.8" stroke="var(--color-paper)" strokeWidth="4.2" strokeLinecap="round" className={hand} style={{ '--k-from': '-42deg' }} />
-      <path d="M24 24l11.2 9.4" stroke="var(--color-gold)" strokeWidth="3.4" strokeLinecap="round" className={hand} style={{ '--k-from': '-130deg' }} />
-      <circle cx="24" cy="24" r="2.5" fill="#121110" stroke="var(--color-gold)" strokeWidth="1.4" />
+      <path d="M24 24l11.2 9.4" stroke="var(--color-brass)" strokeWidth="3.4" strokeLinecap="round" className={hand} style={{ '--k-from': '-130deg' }} />
+      <circle cx="24" cy="24" r="2.5" fill="#121110" stroke="var(--color-brass)" strokeWidth="1.4" />
     </svg>
   );
 }
@@ -43,7 +43,7 @@ export default function Logo({ size = 'md', animated = false }) {
       <div className="leading-none">
         <p className={`whitespace-nowrap font-mono font-semibold uppercase text-paper ${s.name.includes('tracking') ? '' : 'tracking-[0.42em]'} ${s.name}`}>Kaajkormo</p>
         <p className={`flex items-baseline whitespace-nowrap font-mono uppercase text-muted ${s.sub}`}>
-          <span className={`normal-case tracking-normal text-gold ${s.bn}`}>{BANGLA_NAME}</span>
+          <span className={`normal-case tracking-normal text-brass ${s.bn}`}>{BANGLA_NAME}</span>
           {!s.short && 'Personal planner'}
         </p>
       </div>

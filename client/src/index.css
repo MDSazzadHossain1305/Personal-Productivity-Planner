@@ -26,7 +26,6 @@
   --color-faint: var(--color-base-600);   /* hints */
   --color-brass: oklch(84% 0.13 92);      /* the one accent: today, active, links */
   --color-brass-soft: oklch(90% 0.1 95);
-  --color-gold: oklch(84% 0.13 92);       /* the logo's gold: fixed, does not follow the accent setting */
   --color-sage: oklch(80% 0.09 150);      /* done / success */
   --color-rose: oklch(72% 0.14 25);       /* overdue / danger */
 
