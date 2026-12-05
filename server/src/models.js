@@ -34,6 +34,9 @@ const userSchema = new Schema({
   phone: { type: String, default: '' },
   phoneVerified: { type: Boolean, default: false },
   bio: { type: String, default: '' },
+  // guest accounts (Continue as guest): deleted with all their records at logout or when this time is over
+  isGuest: { type: Boolean, default: false },
+  guestExpiresAt: { type: Date },
   // Settings & Preferences (Module 3). Every user gets these defaults.
   settings: {
     notificationsEnabled: { type: Boolean, default: true },

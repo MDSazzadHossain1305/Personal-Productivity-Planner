@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import AuthLayout from '../components/AuthLayout';
 import SocialButtons, { OrLine, MethodTabs } from '../components/SocialButtons';
 import PhoneSignIn from '../components/PhoneSignIn';
+import GuestButton from '../components/GuestButton';
 import { auth, firebaseReady, firebaseError } from '../lib/firebase';
 
 // where the links in Firebase emails send the user back to
@@ -119,6 +120,13 @@ export default function Login() {
           New to Kaajkormo?{' '}
           <Link to="/register" className="font-medium text-brass hover:underline">Create an account</Link>
         </p>
+
+        <div className="space-y-2 border-t border-line pt-5">
+          <GuestButton onError={setError} />
+          <p className="text-center text-xs text-muted">
+            Try every feature without an account. Everything you add as a guest is deleted when you log out.
+          </p>
+        </div>
       </div>
     </AuthLayout>
   );

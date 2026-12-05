@@ -34,9 +34,18 @@ export function AuthProvider({ children }) {
   const loginWithFirebase = async (firebaseUser, name) => {
     const idToken = await firebaseUser.getIdToken(true);
     const { data } = await api.post('/auth/firebase', { idToken, name });
+    // signing in from a guest session: delete the guest account first (it still holds the guest token)
+    if (user?.isGuest) await api.post('/auth/logout').catch(() => {});
     saveSession(data);
   };
 
+  // try the planner without an account: the server makes a temporary guest account
+  const loginAsGuest = async () => {
+    const { data } = await api.post('/auth/guest');
+    saveSession(data);
+  };
+
+  // for a guest, the server deletes the account and everything in it here
   const logout = async () => {
     try {
       await api.post('/auth/logout');
@@ -53,7 +62,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, loginWithFirebase, logout, setUser }}>
+    <AuthContext.Provider value={{ user, loading, loginWithFirebase, loginAsGuest, logout, setUser }}>
       {children}
     </AuthContext.Provider>
   );

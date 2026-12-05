@@ -4,6 +4,7 @@ import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
 import { fixUserIndexes } from './models.js';
+import { startGuestCleanup } from './guest.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -75,6 +76,7 @@ try {
   await mongoose.connect(process.env.MONGODB_URI);
   console.log('MongoDB connected');
   await fixUserIndexes();
+  startGuestCleanup(); // deletes guest accounts whose time is over, every hour
   app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
 } catch (err) {
   console.error('Could not connect to MongoDB:', err.message);

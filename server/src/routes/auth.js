@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { User } from '../models.js';
 import { requireAuth } from '../auth.js';
 import { firebaseReady, verifyFirebaseToken } from '../firebase.js';
+import { GUEST_HOURS, deleteGuest, guestAllowed } from '../guest.js';
 
 const router = Router();
 
@@ -80,11 +81,36 @@ router.post('/firebase', async (req, res) => {
   res.json({ token: signToken(user), user });
 });
 
+// POST /api/auth/guest -> a temporary account to try the planner without signing up.
+// Nothing about the visitor is stored; the account and everything in it is deleted at logout
+// (or after GUEST_HOURS if the tab is simply closed).
+router.post('/guest', async (req, res) => {
+  const ip = String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim();
+  if (!guestAllowed(ip)) {
+    return res.status(429).json({ message: 'Too many guest sessions from this network. Please try again later.' });
+  }
+  const user = await User.create({
+    name: 'Guest',
+    isGuest: true,
+    guestExpiresAt: new Date(Date.now() + GUEST_HOURS * 60 * 60 * 1000),
+    authProviders: ['guest'],
+  });
+  const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: `${GUEST_HOURS}h` });
+  res.status(201).json({ token, user });
+});
+
 // Everything below needs a valid token
 router.use(requireAuth);
 
-// POST /api/auth/logout (the client deletes its token and signs out of Firebase)
-router.post('/logout', (req, res) => res.json({ message: 'Logged out' }));
+// POST /api/auth/logout (the client deletes its token and signs out of Firebase).
+// A guest's account and all of its records are deleted here.
+router.post('/logout', async (req, res) => {
+  if (req.user.isGuest) {
+    await deleteGuest(req.user._id);
+    return res.json({ message: 'Logged out. Your guest data has been deleted.', deleted: true });
+  }
+  res.json({ message: 'Logged out' });
+});
 
 // GET /api/auth/me -> account information
 router.get('/me', (req, res) => res.json({ user: req.user }));

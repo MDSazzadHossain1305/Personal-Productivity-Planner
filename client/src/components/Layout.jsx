@@ -452,6 +452,7 @@ export default function Layout() {
   const iconOnly = labels === 'icons';
 
   const handleLogout = async () => {
+    if (user?.isGuest && !window.confirm('Log out of the guest session? Everything you added will be deleted.')) return;
     await logout();
     navigate('/login');
   };
@@ -516,6 +517,12 @@ export default function Layout() {
           /* desktop with the side menu: settings and account at the top right */
           <div className="sticky top-0 z-30 hidden h-[64px] items-center justify-end border-b border-line bg-night/95 px-[24px] backdrop-blur md:flex lg:px-[40px]">
             <AccountCorner user={user} onLogout={handleLogout} bellHidden={isPhone} />
+          </div>
+        )}
+        {user?.isGuest && (
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-b border-brass/40 bg-brass/10 px-4 py-2 text-center font-mono text-xs text-paper">
+            <span><span className="font-semibold uppercase tracking-wider text-brass">Guest mode</span> &middot; nothing you add is kept: it is all deleted when you log out.</span>
+            <Link to="/register" className="font-semibold text-brass underline underline-offset-4 hover:text-brass-soft">Create a free account</Link>
           </div>
         )}
         <main className="flex-1 p-4 md:p-6 xl:p-10">
