@@ -1,21 +1,30 @@
 // Bangla name, written as codes so it survives copy and paste: kaajkormo
 export const BANGLA_NAME = 'কাজকর্ম';
 
-// The Kaajkormo mark: one K whose lower leg is a gold tick, drawn as a single gesture
-// (plan it, then tick it off), on a dark tile with a fine gold ring, like an app icon.
-// The same drawing is used for the browser icon, the phone icons and the link preview picture.
-export function Mark({ className = 'h-12 w-12' }) {
+// The Kaajkormo mark: a K that is also a clock. Its upright is the 12-to-6 line and its two
+// arms are the hands, the long one in gold: your day, planned hour by hour. It sits on a dark
+// tile like an app icon; the same drawing is the browser icon, the phone icons and the link
+// preview picture. With `animated`, the hands sweep from twelve into place once, on arrival.
+export function Mark({ className = 'h-12 w-12', animated = false }) {
+  const hand = animated ? 'k-hand' : undefined;
   return (
     <svg viewBox="0 0 48 48" fill="none" className={`shrink-0 ${className}`} aria-hidden="true">
       <rect x="1" y="1" width="46" height="46" rx="11" fill="#121110" />
-      <rect x="3.5" y="3.5" width="41" height="41" rx="8.5" stroke="var(--color-brass)" strokeOpacity="0.55" strokeWidth="0.8" />
-      <path d="M17 12v24M17 27L30 13" stroke="var(--color-paper)" strokeWidth="4.4" strokeLinecap="round" />
-      <path d="M18.5 27.5L24.5 35L38 12.5" stroke="var(--color-brass)" strokeWidth="4.4" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="24" cy="24" r="17.6" stroke="var(--color-brass)" strokeOpacity="0.7" strokeWidth="0.9" />
+      <path d="M39.6 24h-3M8.4 24h3" stroke="var(--color-brass)" strokeWidth="1.5" strokeLinecap="round" />
+      <path
+        d="M31.8 10.49l-.85 1.47M37.51 16.2l-1.47.85M37.51 31.8l-1.47-.85M31.8 37.51l-.85-1.47M16.2 37.51l.85-1.47M10.49 31.8l1.47-.85M10.49 16.2l1.47.85M16.2 10.49l.85 1.47"
+        stroke="var(--color-brass)" strokeOpacity="0.6" strokeWidth="0.8" strokeLinecap="round"
+      />
+      <path d="M24 10.8v26.4" stroke="var(--color-paper)" strokeWidth="4.2" strokeLinecap="round" />
+      <path d="M24 24l8.8-9.8" stroke="var(--color-paper)" strokeWidth="4.2" strokeLinecap="round" className={hand} style={{ '--k-from': '-42deg' }} />
+      <path d="M24 24l11.2 9.4" stroke="var(--color-brass)" strokeWidth="3.4" strokeLinecap="round" className={hand} style={{ '--k-from': '-130deg' }} />
+      <circle cx="24" cy="24" r="2.5" fill="#121110" stroke="var(--color-brass)" strokeWidth="1.4" />
     </svg>
   );
 }
 
-// the logo: the tile at the height of the two text lines, the name in spaced capitals,
+// the logo: the clock tile at the height of the two text lines, the name in spaced capitals,
 // and the Bangla name in gold with "personal planner" beside it
 const SIZES = {
   sm: { mark: 'h-[38px] w-[38px]', gap: 'gap-3', name: 'text-[15px]', sub: 'mt-1.5 text-[9px]', bn: 'text-[11px]' },
@@ -23,11 +32,11 @@ const SIZES = {
   lg: { mark: 'h-[76px] w-[76px]', gap: 'gap-5', name: 'text-[32px]', sub: 'mt-3 text-xs', bn: 'text-base' },
 };
 
-export default function Logo({ size = 'md' }) {
+export default function Logo({ size = 'md', animated = false }) {
   const s = SIZES[size] || SIZES.md;
   return (
     <div className={`flex items-center text-paper ${s.gap}`}>
-      <Mark className={s.mark} />
+      <Mark className={s.mark} animated={animated} />
       <div className="leading-none">
         <p className={`font-mono font-semibold uppercase tracking-[0.42em] text-paper ${s.name}`}>Kaajkormo</p>
         <p className={`flex items-baseline gap-2.5 font-mono uppercase tracking-[0.32em] text-muted ${s.sub}`}>
