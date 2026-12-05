@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import Logo from './Logo';
-import { FrameBottom, ImageFrame } from './Grunge';
+import { ImageFrame } from './Grunge';
 
 export default function AuthLayout({ title, subtitle, children }) {
   return (
@@ -15,7 +15,6 @@ export default function AuthLayout({ title, subtitle, children }) {
         <h1 className="heading mt-8 text-80 md:text-96">{title}</h1>
         <p className="mt-3 text-sm text-muted">{subtitle}</p>
         <div className="mt-8 border-2 border-paper bg-night/60 p-6">{children}</div>
-        <div className="mt-4"><FrameBottom /></div>
       </section>
     </div>
   );

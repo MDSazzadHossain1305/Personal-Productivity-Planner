@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import GuestButton from '../components/GuestButton';
-import { Barcode, Container, Dropdown, FrameBottom, GLink, Heading, ImageFrame, Symbol, Text } from '../components/Grunge';
+import { Container, Dropdown, GLink, Heading, ImageFrame, Text } from '../components/Grunge';
+import Logo from '../components/Logo';
 
 const sections = [
   { title: 'Inside', href: '#inside' },
@@ -50,16 +51,20 @@ function TopNav({ user }) {
   const [open, setOpen] = useState(false);
   const last = user ? { title: 'Open planner', to: '/' } : { title: 'Log in', to: '/login' };
   return (
-    <nav className="fixed left-0 right-6 top-0 z-40 flex justify-end py-8" aria-label="Page">
-      <ul className="hidden gap-8 md:flex">
-        {sections.map((s, i) => (
-          <li key={s.href}><GLink variant="nav" to={s.href}>{i + 1}. {s.title}</GLink></li>
+    <nav className="fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-6 border-b border-line/60 bg-night/85 px-6 py-4 backdrop-blur md:px-10" aria-label="Page">
+      <a href="#top" aria-label="Kaajkormo, back to the top" className="shrink-0">
+        <span className="xl:hidden"><Logo size="menu" /></span>
+        <span className="hidden xl:block"><Logo size="md" /></span>
+      </a>
+      <ul className="hidden items-center gap-8 lg:flex">
+        {sections.map((s) => (
+          <li key={s.href} className="whitespace-nowrap"><GLink variant="nav" to={s.href}>{s.title}</GLink></li>
         ))}
-        <li><GLink variant="nav" to={last.to}>{sections.length + 1}. {last.title}</GLink></li>
+        <li className="whitespace-nowrap"><GLink variant="nav" to={last.to}>{last.title}</GLink></li>
       </ul>
-      <button className="btn-ghost !px-3 !text-xl md:hidden" onClick={() => setOpen(true)} aria-label="Open navigation">Menu</button>
+      <button className="btn-ghost !px-3 !text-xl lg:hidden" onClick={() => setOpen(true)} aria-label="Open navigation">Menu</button>
       {open && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-night md:hidden">
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-night lg:hidden">
           <button className="btn-ghost absolute right-6 top-6 !px-3 !text-xl" onClick={() => setOpen(false)} aria-label="Close navigation">Close</button>
           {sections.map((s) => (
             <GLink key={s.href} variant="nav" to={s.href} onClick={() => setOpen(false)}>{s.title}</GLink>
@@ -77,7 +82,6 @@ function Card({ card }) {
       <div className="relative mb-4 aspect-square w-full overflow-hidden">
         <div className="absolute left-2 top-2 z-30 flex items-center gap-2 border-2 border-night bg-paper px-4">
           <span className="font-grunge text-32/8 text-night">{card.tag}</span>
-          <Symbol dark className="w-[30px]" />
         </div>
         <div className="absolute inset-0 z-20 bg-cover opacity-40" style={{ backgroundImage: 'url(/img/texture.jpg)' }} />
         <img src={card.img} alt={card.alt} loading="lazy" className="photo relative z-10" />
@@ -123,13 +127,9 @@ function Reveal({ delay = 0, className = '', children }) {
 }
 
 // one portrait in a gallery frame: white border, a gold hairline inside it, the role on a gold plaque
-function Member({ member, n }) {
+function Member({ member }) {
   return (
     <figure className="group mx-auto flex w-full max-w-[380px] flex-col gap-3 transition-transform duration-700 ease-out hover:-translate-y-1.5">
-      <div className="flex items-end justify-between">
-        <span className="font-mono text-12 uppercase tracking-[0.35em] text-brass">N° {String(n).padStart(2, '0')}</span>
-        <Barcode />
-      </div>
       <div className="border-2 border-paper p-2 shadow-[0_40px_70px_-35px_rgba(0,0,0,0.95)]">
         <div className="border border-brass/50 p-2 transition-colors duration-700 group-hover:border-brass">
           <div className="relative aspect-[4/5] w-full overflow-hidden">
@@ -172,7 +172,7 @@ export default function Landing() {
   const start = user ? '/' : '/register';
 
   return (
-    <div className="px-6 pt-24 md:px-8 md:pt-28">
+    <div id="top" className="px-6 pt-32 md:px-8 md:pt-36">
       <TopNav user={user} />
 
       <main className="flex flex-col gap-28 lg:gap-40 xl:gap-48">
@@ -210,11 +210,10 @@ export default function Landing() {
           <Heading className="text-center">Features</Heading>
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-4 border-3 border-paper p-6">
-              {features.map(([title, text], i) => (
-                <Dropdown key={title} title={`${i + 1}. ${title}`}>{text}</Dropdown>
+              {features.map(([title, text]) => (
+                <Dropdown key={title} title={title}>{text}</Dropdown>
               ))}
             </div>
-            <FrameBottom />
           </div>
         </Container>
 
@@ -239,11 +238,10 @@ export default function Landing() {
           <Heading className="text-center">FAQ</Heading>
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-4 border-3 border-paper p-6">
-              {faq.map(([title, text], i) => (
-                <Dropdown key={title} title={`${i + 1}. ${title}`}>{text}</Dropdown>
+              {faq.map(([title, text]) => (
+                <Dropdown key={title} title={title}>{text}</Dropdown>
               ))}
             </div>
-            <FrameBottom />
           </div>
         </Container>
 
@@ -266,7 +264,7 @@ export default function Landing() {
             <div className="grid grid-cols-1 gap-16 lg:grid-cols-3 lg:gap-10">
               {team.map((m, i) => (
                 <Reveal key={m.id} delay={i * 150}>
-                  <Member member={m} n={i + 1} />
+                  <Member member={m} />
                 </Reveal>
               ))}
             </div>
