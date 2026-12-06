@@ -27,6 +27,7 @@ const SECTIONS = [
 
 const ACCENT_NAMES = { gold: 'Gold', green: 'Green', blue: 'Blue', rose: 'Rose', purple: 'Purple' };
 
+
 function Icon({ d, className = 'h-4 w-4' }) {
   return (
     <svg viewBox="0 0 24 24" className={`${className} shrink-0`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -38,7 +39,7 @@ function Icon({ d, className = 'h-4 w-4' }) {
 // one panel: a title, one line about it, then its rows
 function Panel({ id, title, intro, children }) {
   return (
-    <section id={id} className="scroll-mt-24 rounded-lg border border-line bg-surface/60">
+    <section id={id} className="panel scroll-mt-24 rounded-lg border border-line bg-surface/60">
       <header className="border-b border-line px-5 py-4">
         <h2 className="text-base font-semibold text-paper">{title}</h2>
         {intro && <p className="mt-0.5 text-sm text-muted">{intro}</p>}
@@ -165,6 +166,30 @@ function LayoutPicker({ value, onChange }) {
           >
             <Sketch kind={kind} />
             <span className={chosen ? 'text-paper' : ''}>{label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// the font styles, each shown in its own fonts: a heading word and a line of text
+const FONT_STYLES = [
+  { value: 'grunge', name: 'Grunge', head: '"Road Rage", Impact, sans-serif', body: '"JetBrains Mono", monospace', upper: true },
+  { value: 'classic', name: 'Classic', head: '"Playfair Display", Georgia, serif', body: 'Jost, system-ui, sans-serif' },
+  { value: 'elegant', name: 'Elegant', head: '"Cormorant Garamond", Georgia, serif', body: 'Jost, system-ui, sans-serif' },
+  { value: 'modern', name: 'Modern', head: 'Poppins, system-ui, sans-serif', body: 'Poppins, system-ui, sans-serif' },
+];
+function FontPicker({ value, onChange }) {
+  return (
+    <div role="radiogroup" aria-label="Font style" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {FONT_STYLES.map((f) => {
+        const chosen = value === f.value;
+        return (
+          <button key={f.value} type="button" role="radio" aria-checked={chosen} onClick={() => onChange(f.value)}
+            className={`flex w-28 flex-col items-start gap-1 rounded-md border px-3 py-2.5 text-left transition ${chosen ? 'border-brass bg-raised' : 'border-line hover:border-paper'}`}>
+            <span className="text-[22px] leading-none text-paper" style={{ fontFamily: f.head, fontWeight: f.upper ? 400 : 700, textTransform: f.upper ? 'uppercase' : 'none' }}>Aa</span>
+            <span className="text-[11px] text-muted" style={{ fontFamily: f.body }}>{f.name}</span>
           </button>
         );
       })}
@@ -358,6 +383,18 @@ export default function Settings() {
           </Panel>
 
           <Panel id="appearance" title="Appearance" intro="Saved to your account, so it looks the same on every device. On a phone the menu opens from the Menu button.">
+            <Row label="Day or night" hint="Night is dark, day is warm ivory with white cards. The sun / moon button at the top right switches it too.">
+              <Segmented
+                name="Day or night" value={form.mode || 'night'} onChange={set('mode')}
+                options={[
+                  { value: 'night', label: 'Night', visual: <Icon d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" className="h-3.5 w-3.5" /> },
+                  { value: 'day', label: 'Day', visual: <Icon d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" className="h-3.5 w-3.5" /> },
+                ]}
+              />
+            </Row>
+            <Row label="Font style" hint="Grunge is the original. Classic, Elegant and Modern are calmer fonts for headings and text.">
+              <FontPicker value={form.font || 'grunge'} onChange={set('font')} />
+            </Row>
             <Row label="Menu position" hint="A column on the left, or a slim bar across the top.">
               <LayoutPicker value={form.menuPosition || 'side'} onChange={set('menuPosition')} />
             </Row>

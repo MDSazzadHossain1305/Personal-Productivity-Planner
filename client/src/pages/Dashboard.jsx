@@ -102,7 +102,7 @@ function Chip({ tone = 'idle', children }) {
 // one feature: a header that opens its page, the key number, a short status line and a few items
 function Card({ icon, title, to, linkText, chip, value, valueLabel, meta, bar, children }) {
   return (
-    <section className="flex flex-col border border-line bg-night/60 transition-colors hover:border-paper">
+    <section className="panel flex flex-col border border-line bg-night/60 transition-colors hover:border-paper">
       <Link to={to} className="group flex items-center gap-3 border-b border-line px-5 py-3.5">
         <span className="text-brass"><Icon d={icon} /></span>
         <h3 className="flex-1 font-mono text-sm font-semibold uppercase tracking-wider text-paper">{title}</h3>

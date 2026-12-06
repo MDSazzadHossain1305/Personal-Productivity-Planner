@@ -96,7 +96,7 @@ export default function Reminders() {
           {reminders.length === 0 ? (
             <p className="text-muted">No reminders yet.</p>
           ) : (
-            <ul className="divide-y divide-line overflow-hidden border border-line bg-surface">
+            <ul className="panel divide-y divide-line overflow-hidden border border-line bg-surface">
               {reminders.map((r) => (
                 <li key={r.id} className="flex items-center gap-3 px-5 py-3 hover:bg-raised/40">
                   <div className="min-w-0 flex-1">

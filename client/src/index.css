@@ -196,8 +196,8 @@
 
 /* =====================================================================
    Polish: the same template, finished with gold details and calm motion.
-   Every animation ends with no transform left, so pop-up windows (position: fixed)
-   inside a page still sit in the middle of the screen.
+   The entrance animations fill only "backwards" (before they start), never after they end: an element
+   still held by an animation would hold the pop-ups inside it too. Pop-ups are also put straight into <body>.
    ===================================================================== */
 
 /* thin scroll bars with a warm thumb */
@@ -208,7 +208,7 @@
 
 /* a page arrives: it rises in, then its parts follow one after another */
 @keyframes rise-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-.page-enter > * > * { animation: rise-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.page-enter > * > * { animation: rise-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 .page-enter > * > *:nth-child(2) { animation-delay: 70ms; }
 .page-enter > * > *:nth-child(3) { animation-delay: 140ms; }
 .page-enter > * > *:nth-child(4) { animation-delay: 210ms; }
@@ -218,7 +218,7 @@
 /* page titles in the app (not the landing page): wiped in from below, with a gold rule and a small diamond underneath */
 @keyframes title-in { from { clip-path: inset(0 0 100% 0); transform: translateY(0.35em); } to { clip-path: inset(0 0 0 0); transform: none; } }
 @keyframes rule-in { from { transform: scaleX(0); } to { transform: none; } }
-.page-enter h1, .title-anim { animation: title-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.page-enter h1, .title-anim { animation: title-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 .page-enter h1::after, .title-anim::after {
   content: "";
   display: block;
@@ -273,3 +273,114 @@
   .page-enter > * > *, .page-enter h1, .page-enter h1::after, .title-anim, .title-anim::after, [role="progressbar"] > *, .modal-backdrop, .modal-panel, .route-line { animation: none !important; }
   .btn-primary::after, .btn-ghost::after { display: none; }
 }
+
+/* =====================================================================
+   Day and night (the sun / moon button at the top right, or Settings > Appearance).
+   Night is the template as it is. Day is a boutique look: warm ivory pages and white cards with soft
+   shadows and rounded corners, framed by a black menu and top bar in gold, with bronze-gold buttons.
+   Every colour comes from the base-100 ... base-900 scale above; <html data-mode="day"> swaps it.
+   ===================================================================== */
+:root[data-mode="day"] {
+  --color-base-100: oklch(96.5% 0.012 85);
+  --color-base-200: oklch(99% 0.004 85);
+  --color-base-300: oklch(94% 0.012 85);
+  --color-base-400: oklch(88% 0.014 82);
+  --color-base-500: oklch(87% 0.015 80);
+  --color-base-600: oklch(58% 0.02 70);
+  --color-base-700: oklch(45% 0.02 65);
+  --color-base-800: oklch(30% 0.018 60);
+  --color-base-900: oklch(19% 0.015 60);
+  color-scheme: light;
+  /* status colours deep enough to read on ivory (the accent is set in Layout.jsx) */
+  --color-sage: oklch(50% 0.11 150);
+  --color-rose: oklch(55% 0.17 25);
+}
+
+/* the menu, the top bar and the phone header stay black with gold by day, like a shop's black header */
+:root[data-mode="day"] .chrome {
+  --color-base-100: oklch(14% 0.004 49.25);
+  --color-base-200: oklch(21% 0.006 56.043);
+  --color-base-300: oklch(26% 0.007 34.298);
+  --color-base-400: oklch(37% 0.01 67.558);
+  --color-base-500: oklch(44% 0.011 73.639);
+  --color-base-600: oklch(55% 0.013 58.071);
+  --color-base-700: oklch(70% 0.01 56.259);
+  --color-base-800: oklch(86% 0.005 56.366);
+  --color-base-900: oklch(98% 0.001 106.423);
+  --color-night: var(--color-base-100);
+  --color-surface: var(--color-base-200);
+  --color-raised: var(--color-base-300);
+  --color-line: var(--color-base-500);
+  --color-paper: var(--color-base-900);
+  --color-muted: var(--color-base-700);
+  --color-faint: var(--color-base-600);
+  --color-brass: var(--accent-night);
+  --color-brass-soft: var(--accent-night-soft);
+  --color-sage: oklch(80% 0.09 150);
+  --color-rose: oklch(72% 0.14 25);
+  color-scheme: dark;
+  color: var(--color-paper);
+}
+:root[data-mode="day"] .chrome.bg-night\/70, :root[data-mode="day"] aside.chrome { background-color: var(--color-night); }
+
+/* the page: plain warm ivory */
+:root[data-mode="day"] body { background-image: none; background-color: var(--color-night); }
+:root[data-mode="day"] body::before { opacity: 0.05; filter: invert(1); }
+
+/* cards and panels: white, rounded, a hairline edge and a soft shadow; gold edge under the pointer */
+:root[data-mode="day"] :is(.card, .panel) {
+  background: #fff;
+  border: 1px solid var(--color-base-400);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(48, 34, 12, 0.04), 0 14px 34px -22px rgba(48, 34, 12, 0.28);
+}
+:root[data-mode="day"] :is(.card, .panel):hover { border-color: color-mix(in oklab, var(--color-brass) 55%, var(--color-base-400)); box-shadow: 0 1px 2px rgba(48, 34, 12, 0.05), 0 22px 44px -24px rgba(120, 84, 24, 0.35); }
+:root[data-mode="day"] .panel > a:first-child { border-bottom-color: var(--color-base-400); }
+:root[data-mode="day"] :is(section.panel.scroll-mt-24, .panel.divide-y):hover { border-color: var(--color-base-400); box-shadow: 0 1px 2px rgba(48, 34, 12, 0.04), 0 14px 34px -22px rgba(48, 34, 12, 0.28); }
+:root[data-mode="day"] .panel.divide-y > * + * { border-color: var(--color-base-400); }
+
+/* fields: white with a soft edge and rounded corners */
+:root[data-mode="day"] .input { background: #fff; border-width: 1px; border-color: var(--color-base-400); border-radius: 8px; }
+:root[data-mode="day"] .input:hover { border-color: var(--color-base-600); }
+
+/* buttons: bronze-gold, as on a boutique's "Shop now"; the outlined one in dark ink */
+:root[data-mode="day"] .btn-primary {
+  border-color: transparent;
+  border-radius: 8px;
+  color: #1d1406;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--color-brass) 70%, #fff) 0%, var(--color-brass) 55%, color-mix(in oklab, var(--color-brass) 82%, #000) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+:root[data-mode="day"] .btn-primary:not(:disabled):hover { color: #1d1406; background: linear-gradient(180deg, color-mix(in oklab, var(--color-brass) 60%, #fff) 0%, var(--color-brass) 100%); }
+:root[data-mode="day"] .btn-ghost { border-width: 1px; border-radius: 8px; }
+:root[data-mode="day"] .btn-danger { border-width: 1px; border-radius: 8px; }
+
+/* pop-ups: a white sheet with rounded corners */
+:root[data-mode="day"] .modal-panel { background: #fff; border: 0; border-radius: 16px; box-shadow: 0 30px 80px -20px rgba(30, 20, 6, 0.45); }
+:root[data-mode="day"] .modal-panel > div:first-child { border-bottom: 1px solid var(--color-base-400); }
+:root[data-mode="day"] .modal-backdrop { background: rgba(24, 18, 8, 0.45); }
+
+/* =====================================================================
+   Font style (Settings > Appearance): <html data-font="...">.
+   Grunge is the template (Road Rage and JetBrains Mono). The others set headings in a serif or a
+   clean sans, in normal case, with buttons and labels in spaced capitals like a boutique's.
+   ===================================================================== */
+:root[data-font="classic"] { --font-grunge: "Playfair Display", Georgia, serif; --font-mono: "Jost", "Segoe UI", system-ui, sans-serif; --font-sans: "Jost", "Segoe UI", system-ui, sans-serif; }
+:root[data-font="elegant"] { --font-grunge: "Cormorant Garamond", Garamond, Georgia, serif; --font-mono: "Jost", "Segoe UI", system-ui, sans-serif; --font-sans: "Jost", "Segoe UI", system-ui, sans-serif; }
+:root[data-font="modern"] { --font-grunge: "Poppins", "Segoe UI", system-ui, sans-serif; --font-mono: "Poppins", "Segoe UI", system-ui, sans-serif; --font-sans: "Poppins", "Segoe UI", system-ui, sans-serif; }
+:root[data-font]:not([data-font="grunge"]) :is(.heading, .page-title, .font-grunge) { text-transform: none; letter-spacing: -0.01em; font-weight: 700; }
+:root[data-font="elegant"] :is(.heading, .page-title, .font-grunge) { font-weight: 600; letter-spacing: 0; }
+/* serif and sans digits are wider than Road Rage: keep the focus clock inside its ring */
+:root[data-font]:not([data-font="grunge"]) .focus-clock { font-size: 3.5rem; letter-spacing: -0.02em; }
+:root[data-font]:not([data-font="grunge"]) :is(.btn-primary, .btn-ghost, .btn-danger):not(.btn-sm) {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  padding: 0.7rem 1.5rem;
+}
+
+/* a pop-up asked to close by a click outside it nudges instead: it closes only with x or Cancel */
+@keyframes nudge { 0%, 100% { transform: none; } 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+.modal-panel.nudge { animation: nudge 0.32s ease; }
+@media (prefers-reduced-motion: reduce) { .modal-panel.nudge { animation: none; } }
