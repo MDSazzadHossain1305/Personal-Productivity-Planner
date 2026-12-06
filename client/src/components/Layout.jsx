@@ -73,14 +73,14 @@ export const ACCENTS_DAY = {
   purple: ['oklch(54% 0.16 300)', 'oklch(62% 0.13 300)'],
 };
 // font styles (Settings > Appearance); their fonts are set in index.css
-export const FONTS = ['grunge', 'classic', 'elegant', 'modern'];
+export const FONTS = ['space', 'grunge', 'classic', 'elegant', 'modern'];
 // the text size: everything in the app is measured in rem, so this scales the whole page
 export const TEXT_SIZES = { normal: '100%', large: '112.5%', xlarge: '125%' };
 function useAppearance(settings) {
   const mode = settings?.mode === 'day' ? 'day' : 'night';
   const accent = (mode === 'day' ? ACCENTS_DAY : ACCENTS)[settings?.accent] || (mode === 'day' ? ACCENTS_DAY : ACCENTS).gold;
   const size = TEXT_SIZES[settings?.textSize] || TEXT_SIZES.normal;
-  const font = FONTS.includes(settings?.font) ? settings.font : 'grunge';
+  const font = FONTS.includes(settings?.font) ? settings.font : 'space';
   const motion = settings?.motion === 'calm' ? 'calm' : 'full';
   const night = ACCENTS[settings?.accent] || ACCENTS.gold; // the menu stays dark by day, so it keeps the bright accent
   useEffect(() => {

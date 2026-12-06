@@ -22,7 +22,7 @@ const CHOICES = {
   accent: [['gold', 'green', 'blue', 'rose', 'purple'], 'Accent colour'],
   textSize: [['normal', 'large', 'xlarge'], 'Text size'],
   mode: [['night', 'day'], 'Day or night'],
-  font: [['grunge', 'classic', 'elegant', 'modern'], 'Font style'],
+  font: [['space', 'grunge', 'classic', 'elegant', 'modern'], 'Font style'],
   motion: [['full', 'calm'], 'Animations'],
 };
 

@@ -175,6 +175,7 @@ function LayoutPicker({ value, onChange }) {
 
 // the font styles, each shown in its own fonts: a heading word and a line of text
 const FONT_STYLES = [
+  { value: 'space', name: 'Space', head: 'Geist, system-ui, sans-serif', body: 'Geist, system-ui, sans-serif', weight: 500 },
   { value: 'grunge', name: 'Grunge', head: '"Road Rage", Impact, sans-serif', body: '"JetBrains Mono", monospace', upper: true },
   { value: 'classic', name: 'Classic', head: '"Playfair Display", Georgia, serif', body: 'Jost, system-ui, sans-serif' },
   { value: 'elegant', name: 'Elegant', head: '"Cormorant Garamond", Georgia, serif', body: 'Jost, system-ui, sans-serif' },
@@ -182,13 +183,13 @@ const FONT_STYLES = [
 ];
 function FontPicker({ value, onChange }) {
   return (
-    <div role="radiogroup" aria-label="Font style" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div role="radiogroup" aria-label="Font style" className="grid grid-cols-2 gap-3 sm:grid-cols-5">
       {FONT_STYLES.map((f) => {
         const chosen = value === f.value;
         return (
           <button key={f.value} type="button" role="radio" aria-checked={chosen} onClick={() => onChange(f.value)}
-            className={`flex w-28 flex-col items-start gap-1 rounded-md border px-3 py-2.5 text-left transition ${chosen ? 'border-brass bg-raised' : 'border-line hover:border-paper'}`}>
-            <span className="text-[22px] leading-none text-paper" style={{ fontFamily: f.head, fontWeight: f.upper ? 400 : 700, textTransform: f.upper ? 'uppercase' : 'none' }}>Aa</span>
+            className={`flex w-full flex-col items-start gap-1 rounded-md border px-3 py-2.5 text-left transition ${chosen ? 'border-brass bg-raised' : 'border-line hover:border-paper'}`}>
+            <span className="text-[22px] leading-none text-paper" style={{ fontFamily: f.head, fontWeight: f.weight || (f.upper ? 400 : 700), textTransform: f.upper ? 'uppercase' : 'none' }}>Aa</span>
             <span className="text-[11px] text-muted" style={{ fontFamily: f.body }}>{f.name}</span>
           </button>
         );
@@ -401,8 +402,8 @@ export default function Settings() {
                 ]}
               />
             </Row>
-            <Row label="Font style" hint="Grunge is the original. Classic, Elegant and Modern are calmer fonts for headings and text.">
-              <FontPicker value={form.font || 'grunge'} onChange={set('font')} />
+            <Row label="Font style" hint="Space is the clean default. Grunge is the original template font. Classic, Elegant and Modern are other calm pairs.">
+              <FontPicker value={form.font || 'space'} onChange={set('font')} />
             </Row>
             <Row label="Menu position" hint="A column on the left, or a slim bar across the top.">
               <LayoutPicker value={form.menuPosition || 'side'} onChange={set('menuPosition')} />

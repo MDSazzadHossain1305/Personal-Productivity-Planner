@@ -7,6 +7,7 @@ import Logo from '../components/Logo';
 import Cursor from '../components/Cursor';
 import { BlurWords, ScrollLit, TileGlobe, TimeHole, smooth } from '../components/Cosmos';
 import { createMusic } from '../lib/music';
+import { usePublicLook } from '../lib/look';
 
 const sections = [
   { title: 'Inside', href: '#inside' },
@@ -81,7 +82,7 @@ function TopNav({ user }) {
   const [open, setOpen] = useState(false);
   const last = user ? { title: 'Open planner', to: '/' } : { title: 'Log in', to: '/login' };
   return (
-    <nav className="fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-6 border-b border-line/60 bg-night/85 px-6 py-4 backdrop-blur md:px-10" aria-label="Page">
+    <nav className="fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-6 border-b border-paper/10 bg-black/45 px-6 py-4 backdrop-blur-xl backdrop-saturate-150 md:px-10" aria-label="Page">
       <a href="#top" aria-label="Kaajkormo, back to the top" className="shrink-0">
         <span className="xl:hidden"><Logo size="menu" /></span>
         <span className="hidden xl:block"><Logo size="md" /></span>
@@ -90,8 +91,10 @@ function TopNav({ user }) {
         {sections.map((s) => (
           <li key={s.href} className="whitespace-nowrap"><GLink variant="nav" to={s.href}>{s.title}</GLink></li>
         ))}
-        <li className="whitespace-nowrap"><GLink variant="nav" to={last.to}>{last.title}</GLink></li>
         <li><SoundButton /></li>
+        <li className="whitespace-nowrap">
+          <GLink to={last.to} variant="inline" className="magnetic !no-underline inline-flex items-center rounded-full bg-paper px-4 py-1.5 !font-mono text-sm !font-medium !text-night transition-colors hover:bg-brass">{last.title}</GLink>
+        </li>
       </ul>
       <div className="flex items-center gap-4 lg:hidden">
         <SoundButton className="!tracking-[0.15em]" />
@@ -311,6 +314,7 @@ function Hero({ user, start }) {
 export default function Landing() {
   const { user } = useAuth();
   const start = user ? '/' : '/register';
+  usePublicLook(user?.settings?.font);
 
   return (
     <div id="top">
