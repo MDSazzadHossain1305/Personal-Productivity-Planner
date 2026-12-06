@@ -1,106 +1,70 @@
 import { Router } from 'express';
-import { Task, Event } from '../models.js';
-import { FocusSession, Goal, Habit } from '../models2.js';
+import { Event, Note, Task } from '../models.js';
+import { FocusSession, Goal, Habit, Reminder } from '../models2.js';
+import { Achievement } from '../models3.js';
 import { requireAuth } from '../auth.js';
-import { iso, mondayOf, nowHHMM, todayISO } from '../dates.js';
-import { dailyStats, weeklyStats } from '../streak.js';
-import { habitLoad, productivityScore } from '../scoring.js';
+import { iso, nowHHMM, todayISO } from '../dates.js';
+import { PERIODS, buildOverview, rangeOf } from '../overview.js';
+import { buildMetrics, evaluate } from '../achievements.js';
 
 const router = Router();
 router.use(requireAuth);
 
-const PRIORITY = { high: 0, medium: 1, low: 2 };
-
-// GET /api/dashboard -> everything the Today page shows, in one request
+// GET /api/dashboard?period=today|week|month (default today)
+// -> everything the Dashboard shows, in one request: the productivity score for the period and the one
+//    before it, and how tasks, calendar events, goals, habits, focus, reminders and notes stand in it.
 router.get('/', async (req, res) => {
   const userId = req.user.id;
   const today = todayISO();
-  const now = nowHHMM();
   const settings = req.user.settings;
+  const period = PERIODS.includes(req.query.period) ? req.query.period : 'today';
+  const r = rangeOf(period, today, settings?.weekStartsOn);
 
-  const [tasks, events, goals, habits, sessions] = await Promise.all([
-    Task.find({ userId }),
-    Event.find({ userId, date: { $gte: today } }).sort({ date: 1, startTime: 1 }).limit(20),
-    Goal.find({ userId, archived: false, status: { $ne: 'completed' } }),
-    Habit.find({ userId, archived: false }).sort({ createdAt: 1 }),
-    FocusSession.find({ userId, date: today }),
+  const [tasks, events, goals, habits, focus, reminders, notes, allFocus, allHabits, goalsCompleted, saved] = await Promise.all([
+    Task.find({ userId }).select('title priority status deadline completedAt'),
+    Event.find({ userId, date: { $gte: r.from } }).sort({ date: 1, startTime: 1 }).limit(200).select('title date startTime endTime'),
+    Goal.find({ userId, archived: false }).select('title status targetDate completedAt milestones'),
+    Habit.find({ userId, archived: false }).sort({ createdAt: 1 }).select('name frequency completions createdAt'),
+    FocusSession.find({ userId, date: { $gte: r.prev.from } }).select('date actualMinutes completed'),
+    Reminder.find({ userId, date: { $gte: r.from, $lte: r.to } }).select('title date time'),
+    Note.find({ userId, isArchived: false }).select('title isPinned createdAt updatedAt'),
+    // for the streaks and awards, worked out the same way as on the Awards page
+    FocusSession.find({ userId, completed: true }).select('date actualMinutes'),
+    Habit.find({ userId }).select('completions'),
+    Goal.countDocuments({ userId, status: 'completed' }),
+    Achievement.find({ userId }).select('key unlockedAt'),
   ]);
 
-  // ---- tasks ----
-  const doneToday = (t) => t.status === 'completed' && t.completedAt && iso(t.completedAt) === today;
-  const open = tasks.filter((t) => t.status !== 'completed');
-  const todayList = tasks
-    .filter((t) => doneToday(t) || (t.status !== 'completed' && t.deadline && t.deadline <= today))
-    .sort((a, b) => (a.status === 'completed') - (b.status === 'completed') || PRIORITY[a.priority] - PRIORITY[b.priority])
-    .map((t) => ({
-      id: t.id,
-      title: t.title,
-      priority: t.priority,
-      status: t.status,
-      deadline: t.deadline,
-      overdue: t.status !== 'completed' && Boolean(t.deadline) && t.deadline < today,
-    }));
-  const completedToday = tasks.filter(doneToday).length;
-
-  // ---- events: the next five that have not finished ----
-  const upcoming = events
-    .filter((e) => e.date > today || (e.endTime || e.startTime) >= now)
-    .slice(0, 5)
-    .map((e) => ({ id: e.id, title: e.title, date: e.date, startTime: e.startTime, endTime: e.endTime }));
-
-  // ---- goals: progress = milestones done / all milestones ----
-  const goalList = goals
-    .map((g) => {
-      const done = g.milestones.filter((m) => m.done).length;
-      return {
-        id: g.id,
-        title: g.title,
-        targetDate: g.targetDate,
-        status: g.status,
-        milestones: g.milestones.length,
-        milestonesDone: done,
-        progress: g.milestones.length ? Math.round((done / g.milestones.length) * 100) : 0,
-      };
-    })
-    .sort((a, b) => ((a.targetDate || '9999') < (b.targetDate || '9999') ? -1 : 1))
-    .slice(0, 4);
-
-  // ---- habits ----
-  const week = mondayOf(today);
-  const habitList = habits.map((h) => {
-    const weekly = h.frequency === 'weekly';
-    const since = [iso(h.createdAt), ...h.completions].sort()[0];
-    const stats = weekly ? weeklyStats(h.completions, today, since) : dailyStats(h.completions, today, since);
-    const doneNow = weekly ? h.completions.some((d) => mondayOf(d) === week) : h.completions.includes(today);
-    return { id: h.id, name: h.name, frequency: h.frequency, doneNow, streak: stats.current };
-  });
-
-  // ---- productivity score for today ----
-  const focusMinutes = sessions.reduce((sum, s) => sum + s.actualMinutes, 0);
-  const load = habitLoad(
-    habits.map((h) => ({ frequency: h.frequency, created: iso(h.createdAt), completions: h.completions })),
-    today,
+  const day = (d) => (d ? iso(d) : null);
+  const data = {
+    tasks: tasks.map((t) => ({ id: t.id, title: t.title, priority: t.priority, status: t.status, deadline: t.deadline, completedAt: day(t.completedAt) })),
+    events: events.map((e) => ({ id: e.id, title: e.title, date: e.date, startTime: e.startTime, endTime: e.endTime })),
+    goals: goals.map((g) => ({
+      id: g.id, title: g.title, status: g.status, targetDate: g.targetDate, completedAt: day(g.completedAt),
+      milestones: g.milestones.map((m) => ({ done: m.done, doneAt: day(m.doneAt) })),
+    })),
+    habits: habits.map((h) => ({ id: h.id, name: h.name, frequency: h.frequency, created: iso(h.createdAt), completions: h.completions })),
+    focus: focus.map((f) => ({ date: f.date, minutes: f.actualMinutes, completed: f.completed })),
+    reminders: reminders.map((x) => ({ id: x.id, title: x.title, date: x.date, time: x.time })),
+    // very old notes may have no dates: treat them as old
+    notes: notes.map((n) => ({ id: n.id, title: n.title, isPinned: n.isPinned, created: n.createdAt ? iso(n.createdAt) : '2000-01-01', updated: (n.updatedAt || n.createdAt || new Date(0)).toISOString() })),
+  };
+  const done = tasks.filter((t) => t.status === 'completed' && t.completedAt);
+  const { streaks, metrics } = buildMetrics(
+    {
+      taskDates: done.map((t) => iso(t.completedAt)),
+      focusDates: allFocus.map((f) => f.date),
+      focusMinutes: allFocus.reduce((sum, f) => sum + f.actualMinutes, 0),
+      habitDates: allHabits.flatMap((h) => h.completions),
+      goalsCompleted,
+    },
     today
   );
-  const score = productivityScore({ tasks: completedToday, focusMinutes, ...load }, settings, 1);
+  const achievements = evaluate(metrics, Object.fromEntries(saved.map((a) => [a.key, a.unlockedAt])))
+    .map((a) => ({ ...a, unlockedAt: a.unlockedAt ? iso(new Date(a.unlockedAt)) : null }));
+  data.awards = { streaks, achievements };
 
-  res.json({
-    date: today,
-    score,
-    targets: { dailyTaskGoal: settings.dailyTaskGoal, dailyFocusGoal: settings.dailyFocusGoal },
-    tasks: {
-      today: todayList,
-      completedToday,
-      pendingToday: todayList.filter((t) => t.status !== 'completed').length,
-      overdue: todayList.filter((t) => t.overdue).length,
-      totalCompleted: tasks.length - open.length,
-      totalPending: open.length,
-    },
-    events: upcoming,
-    goals: goalList,
-    habits: { list: habitList, done: habitList.filter((h) => h.doneNow).length, total: habitList.length },
-    focus: { minutes: focusMinutes, sessions: sessions.filter((s) => s.completed).length },
-  });
+  res.json(buildOverview(period, data, settings, today, nowHHMM()));
 });
 
 export default router;

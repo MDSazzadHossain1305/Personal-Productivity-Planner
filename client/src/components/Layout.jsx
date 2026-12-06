@@ -17,7 +17,7 @@ const sections = [
   {
     title: 'Planning',
     links: [
-      { to: '/', label: 'Today', end: true, icon: 'M12 3v2M12 19v2M5 12H3M21 12h-2M6.3 6.3 4.9 4.9M19.1 19.1l-1.4-1.4M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z' },
+      { to: '/', label: 'Dashboard', end: true, icon: 'M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z' },
       { to: '/tasks', label: 'Tasks', icon: 'M9 11l3 3 8-8M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11' },
       { to: '/calendar', label: 'Calendar', icon: 'M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z' },
       { to: '/notes', label: 'Notes', icon: 'M6 3h9l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v6h6M8 13h8M8 17h5' },
@@ -312,10 +312,10 @@ function SlimBar({ labels }) {
   );
 }
 
-// the name, small, for the top menu; a click goes to Today
+// the name, small, for the top menu; a click goes to the Dashboard
 function Brand() {
   return (
-    <Link to="/" className="flex shrink-0 items-center" aria-label="Kaajkormo, Today">
+    <Link to="/" className="flex shrink-0 items-center" aria-label="Kaajkormo, Dashboard">
       <Logo size="menu" />
     </Link>
   );
@@ -471,7 +471,7 @@ export default function Layout() {
         /* desktop: slim side menu */
         <aside className={`hidden shrink-0 flex-col border-r border-line bg-night/70 md:sticky md:top-0 md:flex md:h-screen md:overflow-y-auto md:overflow-x-hidden ${iconOnly ? 'w-[72px] items-center px-[12px] py-5' : 'w-[240px] px-[16px] py-5'}`}>
           {iconOnly ? (
-            <Link to="/" className="flex h-[40px] items-center justify-center" aria-label="Kaajkormo, Today">
+            <Link to="/" className="flex h-[40px] items-center justify-center" aria-label="Kaajkormo, Dashboard">
               <Mark className="h-11 w-11" />
             </Link>
           ) : (
@@ -485,7 +485,7 @@ export default function Layout() {
 
       {/* phone: top bar + full screen menu, as in the template */}
       <header className="flex items-center justify-between gap-3 border-b-2 border-paper bg-night/80 px-4 py-3 md:hidden">
-        <Link to="/" className="min-w-0" aria-label="Kaajkormo, Today"><Logo size="menu" /></Link>
+        <Link to="/" className="min-w-0" aria-label="Kaajkormo, Dashboard"><Logo size="menu" /></Link>
         <div className="flex shrink-0 items-center gap-2">
           {isPhone && <NotificationBell compact />}
           <button onClick={() => setMenuOpen(true)} aria-label="Open navigation" className="btn-ghost !px-3 !text-xl">Menu</button>

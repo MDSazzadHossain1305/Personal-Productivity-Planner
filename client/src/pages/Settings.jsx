@@ -336,7 +336,7 @@ export default function Settings() {
             ))}
           </Panel>
 
-          <Panel id="goals" title="Daily goals" intro="Your productivity score on the Today page and in Analytics is measured against these.">
+          <Panel id="goals" title="Daily goals" intro="Your productivity score on the Dashboard and in Analytics is measured against these.">
             <Row label="Tasks per day" hint="1 to 50" htmlFor="dailyTaskGoal">
               <NumberBox id="dailyTaskGoal" min={1} max={50} unit="tasks" value={form.dailyTaskGoal} onChange={set('dailyTaskGoal')} />
             </Row>
