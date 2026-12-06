@@ -864,3 +864,72 @@
   --mark-tile: #fbf6ea; --mark-k: #241a0c; --mark-edge: rgba(196, 140, 50, 0.65);
   filter: drop-shadow(0 3px 8px rgba(140, 95, 25, 0.22));
 }
+
+/* =====================================================================
+   Page changes by day: ivory, cream and gold with dark ink, plus two styles of their own,
+   sunrise and paper (components/Transitions.jsx). The login intro by day: golden streaks and the sun.
+   ===================================================================== */
+.pt-day { --pt-gold: #c4861f; }
+.pt-day .pt-name { color: #1d1608; }
+.pt-day .pt-kicker { color: #a8721a; }
+.pt-day .kk-mark { --mark-tile: #fbf6ea; --mark-k: #241a0c; --mark-edge: rgba(196, 140, 50, 0.65); }
+/* iris */
+.pt-day.pt-iris .pt-fill { background: radial-gradient(circle at var(--x) var(--y), #fffdf6 0%, #f8f0de 55%, #efe3c8 100%); }
+/* blinds */
+.pt-day .pt-slats span { background: #fbf6ea; border-right-color: rgba(196, 140, 50, 0.35); box-shadow: inset -12px 0 24px -18px rgba(150, 100, 30, 0.35); }
+.pt-day .pt-slats span:nth-child(even) { background: #f6eedb; }
+/* tiles */
+.pt-day .pt-grid span { background: #fbf6ea; box-shadow: inset 0 0 0 1px rgba(196, 140, 50, 0.28); }
+.pt-day .pt-grid span:nth-child(3n) { background: #f5ecd7; }
+/* curtain: cream silk with a gold edge */
+.pt-day .pt-panel { background: linear-gradient(115deg, #fffdf7 0%, #f8efdc 55%, #efdfbd 100%); box-shadow: -2px 0 0 #d39a32, 2px 0 0 #d39a32, -40px 0 90px -20px rgba(210, 150, 50, 0.45); }
+/* pendulum */
+.pt-day .pt-pfill { background: radial-gradient(90% 70% at 50% 0%, #fffaf0 0%, #f6ecd6 65%, #eedfc0 100%); }
+.pt-day .pt-bob { box-shadow: 0 0 0 1px rgba(255, 250, 235, 0.9), 0 0 50px 8px rgba(230, 170, 60, 0.45), 0 20px 40px rgba(120, 80, 20, 0.35); }
+
+/* sunrise: a sun rises from the bottom, its light floods the screen, then it sets onto the page */
+.pt-sunrise .pt-fill { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 100%, #fff3c4 0%, #fff9ea 45%, #fffdf7 100%); opacity: 0; }
+.pt-sunorb {
+  position: absolute; left: 50%; top: 50%; width: 34vmin; height: 34vmin; margin: -17vmin 0 0 -17vmin; border-radius: 50%;
+  background: radial-gradient(circle at 40% 36%, #fffef6 0%, #fff0a6 28%, #ffc93c 66%, #f29a1f 100%);
+  box-shadow: 0 0 80px 30px rgba(255, 190, 60, 0.55), 0 0 200px 80px rgba(255, 214, 120, 0.35);
+  transform: translateY(80vh) scale(0.3);
+}
+.pt-sunrays { position: absolute; inset: -60%; border-radius: 50%; background: repeating-conic-gradient(from 0deg, rgba(255, 196, 70, 0.35) 0deg 4deg, transparent 4deg 15deg); -webkit-mask-image: radial-gradient(circle, transparent 30%, #000 34%, transparent 70%); mask-image: radial-gradient(circle, transparent 30%, #000 34%, transparent 70%); animation: sc-spin 9s linear infinite; }
+.pt-sunrise.is-cover .pt-fill { animation: pt-sun-light 0.68s ease-in forwards; }
+.pt-sunrise.is-cover .pt-sunorb { animation: pt-sun-rise 0.68s cubic-bezier(0.3, 0, 0.2, 1) forwards; }
+.pt-sunrise.is-covered .pt-fill { opacity: 1; }
+.pt-sunrise.is-covered .pt-sunorb { transform: translateY(-14vh) scale(0.55); opacity: 0.9; }
+.pt-sunrise.is-reveal .pt-fill { opacity: 1; animation: pt-fade-out 0.8s ease 0.1s forwards; }
+.pt-sunrise.is-reveal .pt-sunorb { animation: pt-sun-set 0.85s cubic-bezier(0.6, 0, 0.8, 0.4) forwards; }
+.pt-sunrise .pt-title { padding-top: 26vh; }
+@keyframes pt-sun-light { 0%, 30% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes pt-sun-rise { 0% { transform: translateY(80vh) scale(0.3); } 70% { transform: translateY(-14vh) scale(0.7); } 100% { transform: translateY(-14vh) scale(0.55); } }
+@keyframes pt-sun-set { from { transform: translateY(-14vh) scale(0.55); opacity: 0.9; } to { transform: translateY(90vh) scale(0.25); opacity: 0; } }
+
+/* paper: a fine ivory sheet with a gold edge slides up and tilts away like a turned page */
+.pt-sheet {
+  position: absolute; inset: -4vh -4vw; transform: translateY(110%) rotate(4deg); transform-origin: 50% 100%;
+  background: linear-gradient(180deg, #fffdf8 0%, #fbf5e8 100%);
+  box-shadow: 0 -2px 0 #d9a443, 0 -40px 80px -30px rgba(120, 80, 20, 0.35);
+}
+.pt-sheet-lines { position: absolute; inset: 0; background: repeating-linear-gradient(180deg, transparent 0 39px, rgba(196, 140, 50, 0.12) 39px 40px); }
+.pt-sheet::before { content: ""; position: absolute; top: 0; bottom: 0; left: 12vw; width: 1px; background: rgba(210, 90, 60, 0.25); }
+.pt-paper.is-cover .pt-sheet { animation: pt-sheet-in 0.58s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+.pt-paper.is-covered .pt-sheet { transform: none; }
+.pt-paper.is-reveal .pt-sheet { animation: pt-sheet-out 0.76s cubic-bezier(0.6, 0, 0.3, 1) forwards; }
+.pt-paper.is-reveal .pt-title { animation: none; }
+@keyframes pt-sheet-in { from { transform: translateY(110%) rotate(4deg); } to { transform: none; } }
+@keyframes pt-sheet-out { from { transform: none; } to { transform: translateY(-115%) rotate(-5deg); } }
+
+/* the login intro by day */
+.intro-day .intro-sheet { background: radial-gradient(100% 80% at 50% 40%, #fffdf6 0%, #f8efdc 60%, #efe1c2 100%); }
+.intro-day .intro-hello { color: #1d1608; }
+.intro-day .intro-kicker { color: #a8721a; }
+.intro-day .intro-sub, .intro-day .intro-skip { color: #7a6a50; }
+.intro-day .kk-mark { --mark-tile: #fbf6ea; --mark-k: #241a0c; --mark-edge: rgba(196, 140, 50, 0.65); }
+.intro-day .intro-ring { box-shadow: 0 0 0 2px #d39a32, 0 0 60px 12px rgba(230, 170, 60, 0.45); }
+/* the page name waits until the screen is covered in the styles that cover it gradually */
+.pt-sunrise.is-cover .pt-kicker, .pt-tiles.is-cover .pt-kicker { animation-delay: 0.38s; }
+.pt-sunrise.is-cover .pt-name, .pt-tiles.is-cover .pt-name { animation-delay: 0.44s; }
+.pt-sunrise.is-cover .pt-line, .pt-tiles.is-cover .pt-line { animation-delay: 0.52s; }
