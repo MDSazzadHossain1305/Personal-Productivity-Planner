@@ -85,7 +85,7 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
   #root { position: relative; z-index: 2; }
-  ::selection { background: var(--color-paper); color: var(--color-night); }
+  ::selection { background: var(--color-brass); color: var(--color-night); }
   :focus-visible { outline: 2px solid var(--color-brass); outline-offset: 2px; }
   select option { background: var(--color-base-200); color: var(--color-paper); }
 }
@@ -97,12 +97,12 @@
   .btn-ghost { @apply btn border-paper bg-transparent text-paper hover:bg-paper hover:text-night; }
   .btn-danger { @apply btn border-rose bg-transparent text-rose hover:bg-rose hover:text-night; }
   .btn-sm { @apply !border !px-2.5 !py-1 !font-mono !text-xs !font-semibold !tracking-normal; }
-  .input { @apply w-full border-2 border-base-600 bg-night/70 px-3 py-2 font-mono text-sm text-paper placeholder:text-faint outline-none transition-colors focus:border-paper; }
+  .input { @apply w-full border-2 border-base-600 bg-night/70 px-3 py-2 font-mono text-sm text-paper placeholder:text-faint outline-none transition-[border-color,box-shadow] duration-200 hover:border-base-700 focus:border-brass focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-brass)_18%,transparent)]; }
   .label { @apply mb-1.5 block font-mono text-xs font-semibold uppercase tracking-wider text-muted; }
-  .card { @apply border-2 border-paper bg-night/60 p-5; }
+  .card { @apply border-2 border-paper bg-night/60 p-5 transition-[border-color,box-shadow] duration-300; }
   .alert-error { @apply border-2 border-rose bg-rose/10 p-3 text-sm text-rose; }
   .alert-ok { @apply border-2 border-sage bg-sage/10 p-3 text-sm text-sage; }
-  .link { @apply font-semibold text-paper underline underline-offset-4 hover:text-muted; }
+  .link { @apply font-semibold text-paper underline decoration-brass/60 underline-offset-4 transition-colors hover:text-brass hover:decoration-brass; }
   .photo { @apply h-full w-full object-cover grayscale-75; }
 }
 
@@ -192,3 +192,84 @@
   animation: k-hand 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both;
 }
 @media (prefers-reduced-motion: reduce) { .k-hand { animation: none; } }
+
+
+/* =====================================================================
+   Polish: the same template, finished with gold details and calm motion.
+   Every animation ends with no transform left, so pop-up windows (position: fixed)
+   inside a page still sit in the middle of the screen.
+   ===================================================================== */
+
+/* thin scroll bars with a warm thumb */
+* { scrollbar-width: thin; scrollbar-color: var(--color-base-500) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb { background: var(--color-base-500); border: 3px solid transparent; background-clip: padding-box; }
+*::-webkit-scrollbar-thumb:hover { background: var(--color-brass); background-clip: padding-box; }
+
+/* a page arrives: it rises in, then its parts follow one after another */
+@keyframes rise-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.page-enter > * > * { animation: rise-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.page-enter > * > *:nth-child(2) { animation-delay: 70ms; }
+.page-enter > * > *:nth-child(3) { animation-delay: 140ms; }
+.page-enter > * > *:nth-child(4) { animation-delay: 210ms; }
+.page-enter > * > *:nth-child(5) { animation-delay: 280ms; }
+.page-enter > * > *:nth-child(n + 6) { animation-delay: 340ms; }
+
+/* page titles in the app (not the landing page): wiped in from below, with a gold rule and a small diamond underneath */
+@keyframes title-in { from { clip-path: inset(0 0 100% 0); transform: translateY(0.35em); } to { clip-path: inset(0 0 0 0); transform: none; } }
+@keyframes rule-in { from { transform: scaleX(0); } to { transform: none; } }
+.page-enter h1, .title-anim { animation: title-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.page-enter h1::after, .title-anim::after {
+  content: "";
+  display: block;
+  width: 10rem;
+  height: 12px;
+  margin-top: 0.85rem;
+  /* the ornament is a mask, so it is painted in the accent colour picked in Settings */
+  background: var(--color-brass);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='12'%3E%3Cdefs%3E%3ClinearGradient id='f'%3E%3Cstop offset='0' stop-color='white'/%3E%3Cstop offset='1' stop-color='white' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M6 0.5 11.5 6 6 11.5 0.5 6z' fill='white'/%3E%3Crect x='17' y='5.5' width='143' height='1' fill='url(%23f)'/%3E%3C/svg%3E") left center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='12'%3E%3Cdefs%3E%3ClinearGradient id='f'%3E%3Cstop offset='0' stop-color='white'/%3E%3Cstop offset='1' stop-color='white' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M6 0.5 11.5 6 6 11.5 0.5 6z' fill='white'/%3E%3Crect x='17' y='5.5' width='143' height='1' fill='url(%23f)'/%3E%3C/svg%3E") left center / 100% 100% no-repeat;
+  transform-origin: left;
+  animation: rule-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s both;
+}
+/* cards: a gold edge and a soft glow under the pointer */
+.card:hover { border-color: color-mix(in oklab, var(--color-brass) 70%, var(--color-paper)); box-shadow: 0 18px 40px -24px color-mix(in oklab, var(--color-brass) 55%, transparent); }
+
+/* buttons: rise a little, press in, and a band of gold light passes over */
+.btn-primary, .btn-ghost, .btn-danger { position: relative; overflow: hidden; isolation: isolate; transition: color 0.2s, background-color 0.2s, border-color 0.2s, transform 0.15s, box-shadow 0.2s; }
+.btn-primary:not(:disabled):hover, .btn-ghost:not(:disabled):hover, .btn-danger:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 10px 22px -14px color-mix(in oklab, var(--color-brass) 80%, transparent); }
+.btn-primary:not(:disabled):active, .btn-ghost:not(:disabled):active, .btn-danger:not(:disabled):active { transform: translateY(1px); box-shadow: none; }
+.btn-primary::after, .btn-ghost::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, color-mix(in oklab, var(--color-brass) 45%, transparent) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.btn-primary:not(:disabled):hover::after, .btn-ghost:not(:disabled):hover::after { transform: translateX(120%); }
+
+/* progress bars fill from the left when they appear */
+@keyframes bar-in { from { transform: scaleX(0); } to { transform: none; } }
+[role="progressbar"] > * { transform-origin: left; animation: bar-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both; transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+/* pop-up windows: the page dims and blurs, the window grows in */
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: none; } }
+.modal-backdrop { animation: fade-in 0.2s ease both; animation-delay: 0s !important; backdrop-filter: blur(4px); }
+.modal-panel { animation: pop-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.8), 0 0 0 1px color-mix(in oklab, var(--color-brass) 35%, transparent); }
+
+/* a thin gold line runs along the top of the screen when you open another page */
+@keyframes route-line { 0% { transform: scaleX(0); opacity: 1; } 70% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+.route-line { position: fixed; inset: 0 0 auto 0; height: 2px; z-index: 60; pointer-events: none; transform-origin: left; background: linear-gradient(90deg, transparent, var(--color-brass) 30%, var(--color-brass-soft) 70%, transparent); animation: route-line 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+/* a gold hairline under the top bar */
+.gold-hairline { box-shadow: inset 0 -1px 0 color-mix(in oklab, var(--color-brass) 35%, transparent); }
+
+/* people who ask their computer for less motion get none */
+@media (prefers-reduced-motion: reduce) {
+  .page-enter > * > *, .page-enter h1, .page-enter h1::after, .title-anim, .title-anim::after, [role="progressbar"] > *, .modal-backdrop, .modal-panel, .route-line { animation: none !important; }
+  .btn-primary::after, .btn-ghost::after { display: none; }
+}

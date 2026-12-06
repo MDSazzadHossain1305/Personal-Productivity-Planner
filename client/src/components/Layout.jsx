@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import StickyNotes from './StickyNotes';
 import { useAuth } from '../context/AuthContext';
 import Logo, { Mark } from './Logo';
@@ -437,6 +437,7 @@ function useIsPhone() {
 export default function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const isPhone = useIsPhone();
 
@@ -456,10 +457,12 @@ export default function Layout() {
   return (
     <div className={`flex min-h-screen flex-col ${menuOnTop ? '' : 'md:flex-row'}`}>
       <style>{menuStyles}</style>
+      {/* a thin gold line along the top of the screen each time another page opens */}
+      <div key={`line-${pathname}`} className="route-line" aria-hidden="true" />
 
       {menuOnTop ? (
         /* desktop: one slim bar at the top */
-        <header className="sticky top-0 z-40 hidden border-b border-line bg-night/95 backdrop-blur md:block">
+        <header className="gold-hairline sticky top-0 z-40 hidden border-b border-line bg-night/95 backdrop-blur md:block">
           <div className="flex h-[64px] items-center gap-[16px] px-[24px] lg:px-[32px]">
             <Brand />
             <nav className="flex min-w-0 flex-1 overflow-x-auto" aria-label="Main">
@@ -511,7 +514,7 @@ export default function Layout() {
       <div className="flex min-w-0 flex-1 flex-col">
         {!menuOnTop && (
           /* desktop with the side menu: settings and account at the top right */
-          <div className="sticky top-0 z-30 hidden h-[64px] items-center justify-end border-b border-line bg-night/95 px-[24px] backdrop-blur md:flex lg:px-[40px]">
+          <div className="gold-hairline sticky top-0 z-30 hidden h-[64px] items-center justify-end border-b border-line bg-night/95 px-[24px] backdrop-blur md:flex lg:px-[40px]">
             <AccountCorner user={user} onLogout={handleLogout} bellHidden={isPhone} />
           </div>
         )}
@@ -522,7 +525,10 @@ export default function Layout() {
           </div>
         )}
         <main className="flex-1 p-4 md:p-6 xl:p-10">
-          <Outlet />
+          {/* a new key on each page plays the entrance again (see .page-enter in index.css) */}
+          <div key={pathname} className="page-enter">
+            <Outlet />
+          </div>
         </main>
         <footer className="px-4 pb-6 md:px-10">
           <p className="border-t border-line pt-4 text-center text-xs text-muted">
