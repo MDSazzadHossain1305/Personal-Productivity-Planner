@@ -24,6 +24,7 @@ import dashboardRoutes from './routes/dashboard.js';
 import analyticsRoutes from './routes/analytics.js';
 import achievementRoutes from './routes/achievements.js';
 import settingsRoutes from './routes/settings.js';
+import stickyRoutes from './routes/stickies.js';
 
 const app = express();
 app.use(cors());
@@ -46,6 +47,7 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/achievements', achievementRoutes);
 app.use('/api/settings', settingsRoutes);
+app.use('/api/stickies', stickyRoutes);
 app.use('/api', (req, res) => res.status(404).json({ message: `Route not found: ${req.method} ${req.originalUrl}` }));
 
 // ---- React website (after "npm run build" in client) ----

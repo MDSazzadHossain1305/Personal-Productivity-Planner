@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import StickyNotes from './StickyNotes';
 import { useAuth } from '../context/AuthContext';
 import Logo, { Mark } from './Logo';
 import NotificationBell from './NotificationBell';
@@ -529,6 +530,9 @@ export default function Layout() {
           </p>
         </footer>
       </div>
+
+      {/* sticky notes float over every page; the tab sits on the edge of the screen */}
+      <StickyNotes />
     </div>
   );
 }
