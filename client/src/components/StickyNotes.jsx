@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import api, { getError } from '../api/axios';
 
 // Sticky notes, like Stickies on a Mac: a small window of coloured notes that floats over every page.
 // - A tab on the edge of the screen opens it. Drag the tab up or down, or across to the other edge.
 // - While it is open it stays on screen, on every page and after a reload, until it is hidden.
-// - Drag the window by its title bar. Its buttons add a note, fold the window to its title bar, make it wider, or hide it.
+// - Drag the window by its title bar. Its buttons add a note, fold the window to its title bar, or hide it.
+// - Make it any size: drag its edges or the corner grip (double-click the grip for the first size again).
 // - Each note is text or a to-do list, has a colour, and can be deleted. Notes are saved as you type.
+// - Pop out: the notes move into a small window that stays on top of every other app (Chrome and Edge on
+//   a computer, with the Document Picture-in-Picture feature). Other browsers open the /stickies page in
+//   a window of its own instead. The page also works on its own, on a phone or as a bookmark.
 // Where the tab and window are, and whether the window is open, is kept in this browser.
 
 const COLORS = {
@@ -22,8 +27,10 @@ const INK = '#221D10';
 const SYSTEM_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
 const KEY = 'kaajkormo.stickies';
-const NARROW = 320;
-const WIDE = 460;
+const START_W = 340; // the first width
+const MIN_W = 260;
+const MAX_W = 1100;
+const MIN_H = 150;
 const TAB_H = 64;
 
 const load = () => {
@@ -46,8 +53,11 @@ const clamp = (v, min, max) => Math.min(Math.max(v, min), Math.max(min, max));
 function dragger(onMove, onEnd) {
   return (e) => {
     if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault(); // no text gets selected on the page while dragging
     const start = { x: e.clientX, y: e.clientY };
     let moved = false;
+    const before = document.body.style.userSelect;
+    document.body.style.userSelect = 'none';
     const move = (ev) => {
       if (!moved && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 4) return;
       moved = true;
@@ -56,6 +66,7 @@ function dragger(onMove, onEnd) {
     const up = (ev) => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
+      document.body.style.userSelect = before;
       onEnd(ev, moved);
     };
     window.addEventListener('pointermove', move);
@@ -79,13 +90,13 @@ const ICON = {
   plus: 'M12 5v14M5 12h14',
   fold: 'M6 15l6-6 6 6',
   unfold: 'M6 9l6 6 6-6',
-  wider: 'M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4',
-  narrower: 'M3 12h7M21 12h-7M7 8l4 4-4 4M17 8l-4 4 4 4',
   hide: 'M6 6l12 12M18 6 6 18',
+  popout: 'M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
+  popin: 'M10 14 4 20M4 14v6h6M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5',
 };
 
 // the Sticky notes mark: S and N on a small note with a folded corner, in the accent colour
-function SnMark({ className = 'h-6 w-6' }) {
+export function SnMark({ className = 'h-6 w-6' }) {
   return (
     <span className={`relative inline-flex shrink-0 items-center justify-center border border-brass/70 ${className}`} aria-hidden="true">
       <span className="font-mono text-[9px] font-semibold leading-none tracking-[0.08em] text-brass">SN</span>
@@ -165,7 +176,7 @@ function Sticky({ note, onChange, onDelete }) {
           <textarea value={note.text} maxLength={5000} placeholder="Write something..."
             onChange={(e) => onChange({ text: e.target.value })}
             className="block min-h-[96px] w-full resize-y bg-transparent text-[15px] leading-6 outline-none placeholder:text-black/35"
-            style={{ fieldSizing: 'content', maxHeight: 360 }} />
+            style={{ fieldSizing: 'content' }} />
         )}
       </div>
 
@@ -199,29 +210,21 @@ function Sticky({ note, onChange, onDelete }) {
   );
 }
 
-// ---------- the window and the edge tab ----------
-export default function StickyNotes() {
-  const [ui, setUi] = useState(() => ({ open: false, folded: false, wide: false, side: 'right', tabY: 0.45, x: null, y: 96, ...load() }));
+// ---------- the notes themselves: loaded once, saved as you type ----------
+// active: load the notes now. The same list is shared by the window on the page and the popped-out window.
+export function useStickies(active) {
   const [notes, setNotes] = useState(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [view, setView] = useState({ w: window.innerWidth, h: window.innerHeight });
   const timers = useRef({});
   const pending = useRef({});
 
-  useEffect(() => store({ ...ui, dragging: false }), [ui]);
-  useEffect(() => {
-    const onResize = () => setView({ w: window.innerWidth, h: window.innerHeight });
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-
-  // load the notes the first time the window is opened
-  useEffect(() => {
-    if (!ui.open || notes) return;
+  const reload = useCallback(() => {
     api.get('/stickies').then((res) => setNotes(res.data.stickies)).catch((err) => setError(getError(err)));
-  }, [ui.open, notes]);
+  }, []);
+  useEffect(() => {
+    if (active && notes === null) reload();
+  }, [active, notes, reload]);
 
   // save changes a moment after typing stops, one request per note
   const flush = useCallback((id) => {
@@ -247,13 +250,11 @@ export default function StickyNotes() {
   };
 
   const add = async (kind) => {
-    setMenuOpen(false);
     setError('');
     try {
       const color = COLOR_NAMES[(notes?.length || 0) % COLOR_NAMES.length];
       const res = await api.post('/stickies', { kind, color });
       setNotes((list) => [...(list || []), res.data.sticky]);
-      setUi((u) => ({ ...u, folded: false }));
     } catch (err) {
       setError(getError(err));
     }
@@ -272,17 +273,163 @@ export default function StickyNotes() {
     }
   };
 
+  // nothing waiting to be saved: safe to load the notes again (another window may have changed them)
+  const idle = () => Object.keys(pending.current).length === 0;
+  return { notes, error, saving, change, add, remove, reload, idle };
+}
+
+// the list of notes, or a friendly start when there are none
+export function Board({ st }) {
+  const { notes, error } = st;
+  return (
+    <>
+      {error && <p className="rounded-md bg-[#E5534B] px-3 py-2 text-xs text-white">{error}</p>}
+      {notes === null && !error && <p className="px-2 py-6 text-center text-sm text-white/50">Loading...</p>}
+      {notes?.length === 0 && (
+        <div className="px-3 py-6 text-center text-sm text-white/70">
+          <p>No sticky notes yet.</p>
+          <div className="mt-3 flex justify-center gap-2">
+            <button type="button" onClick={() => st.add('text')} className="rounded-md px-3 py-1.5 font-semibold hover:brightness-95" style={{ background: COLORS.yellow.bg, color: INK }}>New note</button>
+            <button type="button" onClick={() => st.add('list')} className="rounded-md border border-white/30 px-3 py-1.5 text-white hover:bg-white/10">New to-do list</button>
+          </div>
+        </div>
+      )}
+      {notes?.map((n) => <Sticky key={n.id} note={n} onChange={(patch) => st.change(n.id, patch)} onDelete={() => st.remove(n.id)} />)}
+    </>
+  );
+}
+
+const barButton = 'flex h-7 w-7 items-center justify-center text-white/70 hover:bg-white/10 hover:text-brass';
+
+// the + button and its menu
+export function NewMenu({ st, open, setOpen, extra }) {
+  return (
+    <div className="relative flex items-center">
+      <button type="button" onClick={() => setOpen((v) => !v)} title="New note" aria-label="New note" aria-haspopup="menu" aria-expanded={open} className={barButton}><Svg d={ICON.plus} /></button>
+      {open && (
+        <div role="menu" className="absolute right-0 top-8 z-20 w-48 overflow-hidden rounded-lg border border-white/15 bg-[#2A2724] py-1 text-[13px] text-white shadow-xl">
+          <button type="button" role="menuitem" onClick={() => { setOpen(false); st.add('text'); }} className="block w-full px-3 py-1.5 text-left hover:bg-[#0A84FF] hover:text-white">New note</button>
+          <button type="button" role="menuitem" onClick={() => { setOpen(false); st.add('list'); }} className="block w-full px-3 py-1.5 text-left hover:bg-[#0A84FF] hover:text-white">New to-do list</button>
+          {extra?.length > 0 && <div className="my-1 border-t border-white/10" />}
+          {extra?.map((x) => (
+            <button key={x.label} type="button" role="menuitem" onClick={() => { setOpen(false); x.onClick(); }} className="block w-full px-3 py-1.5 text-left hover:bg-[#0A84FF] hover:text-white">{x.label}</button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// the title bar text: SN, the name, and "saving" while a change is on its way
+function Title({ saving }) {
+  return (
+    <>
+      <SnMark />
+      <p className="min-w-0 flex-1 truncate font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-paper">
+        Sticky notes{saving ? <span className="font-normal normal-case tracking-normal text-white/40"> · saving</span> : ''}
+      </p>
+    </>
+  );
+}
+
+// ---------- the window that stays on top of other apps ----------
+// Copies the site's styles into the new window, so the notes look the same there.
+function copyStyles(win) {
+  for (const sheet of document.styleSheets) {
+    try {
+      const style = win.document.createElement('style');
+      style.textContent = [...sheet.cssRules].map((r) => r.cssText).join('\n');
+      win.document.head.appendChild(style);
+    } catch {
+      // a style sheet from another site (the Google fonts): link to it instead
+      if (sheet.href) {
+        const link = win.document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = sheet.href;
+        win.document.head.appendChild(link);
+      }
+    }
+  }
+  // the accent colour from Settings is set on the page's <html>
+  win.document.documentElement.setAttribute('style', document.documentElement.getAttribute('style') || '');
+  win.document.title = 'Sticky notes - Kaajkormo';
+  Object.assign(win.document.body.style, { margin: '0', background: '#1C1A18', fontFamily: SYSTEM_FONT });
+}
+
+function PoppedOut({ st, onBack }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  return (
+    <div className="flex h-screen flex-col bg-[#1C1A18]" style={{ fontFamily: SYSTEM_FONT }}>
+      <header className="flex h-10 shrink-0 items-center gap-2 border-b border-white/10 bg-night px-3">
+        <Title saving={st.saving} />
+        <NewMenu st={st} open={menuOpen} setOpen={setMenuOpen} />
+        <button type="button" onClick={onBack} title="Back into the page" aria-label="Put sticky notes back into the page" className={barButton}><Svg d={ICON.popin} /></button>
+      </header>
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2" onPointerDown={() => menuOpen && setMenuOpen(false)}>
+        <Board st={st} />
+      </div>
+    </div>
+  );
+}
+
+// ---------- the window on the page and the edge tab ----------
+export default function StickyNotes() {
+  const [ui, setUi] = useState(() => ({ open: false, folded: false, side: 'right', tabY: 0.45, x: null, y: 96, w: null, h: null, ...load() }));
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [view, setView] = useState({ w: window.innerWidth, h: window.innerHeight });
+  const [pip, setPip] = useState(null); // the popped-out window, while it is open
+  const st = useStickies(ui.open || Boolean(pip));
+
+  useEffect(() => store({ ...ui, dragging: false }), [ui]);
+  useEffect(() => {
+    const onResize = () => setView({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  // leaving the app (logging out) closes the popped-out window too
+  useEffect(() => () => pip?.close(), [pip]);
+
+  // ---- pop out: a window on top of every app where the browser allows it, otherwise the /stickies page ----
+  const popOut = async () => {
+    setMenuOpen(false);
+    const size = { width: Math.round(sectionRef.current?.offsetWidth || START_W), height: Math.round(Math.max(420, sectionRef.current?.offsetHeight || 0)) };
+    if ('documentPictureInPicture' in window) {
+      try {
+        const win = await window.documentPictureInPicture.requestWindow(size);
+        copyStyles(win);
+        win.addEventListener('pagehide', () => setPip(null));
+        setPip(win);
+        setUi((u) => ({ ...u, open: false }));
+        return;
+      } catch {
+        /* not allowed here: fall back to the page below */
+      }
+    }
+    window.open('/stickies', 'kaajkormo-stickies', `popup,width=${size.width},height=${size.height}`);
+    setUi((u) => ({ ...u, open: false }));
+  };
+  const popIn = () => {
+    pip?.close();
+    setPip(null);
+    setUi((u) => ({ ...u, open: true, folded: false }));
+  };
+
   // ---- positions ----
   const phone = view.w < 640;
-  const width = phone ? view.w - 16 : ui.wide ? WIDE : NARROW;
+  const width = phone ? view.w - 16 : clamp(ui.w ?? START_W, MIN_W, Math.min(MAX_W, view.w - 16));
   const left = phone ? 8 : clamp(ui.x ?? (ui.side === 'left' ? 56 : view.w - width - 56), 8, view.w - width - 8);
   const top = clamp(ui.y, 8, view.h - 52);
+  // a height the user chose, or null to fit the notes (up to the bottom of the screen)
+  const height = ui.h && !ui.folded ? clamp(ui.h, MIN_H, view.h - top - 8) : null;
   const tabTop = clamp(ui.tabY * view.h - TAB_H / 2, 8, view.h - TAB_H - 8);
 
   // moving the tab never moves the window: the window keeps the place it has now
   const dragTab = dragger(
     (ev) => setUi((u) => ({ ...u, x: u.x ?? left, tabY: clamp(ev.clientY / window.innerHeight, 0, 1), side: ev.clientX < window.innerWidth / 2 ? 'left' : 'right', dragging: true })),
-    (ev, moved) => setUi((u) => ({ ...u, dragging: false, ...(moved ? {} : { open: !u.open, folded: false }) }))
+    (ev, moved) => {
+      if (!moved && pip) return popIn(); // the notes are popped out: the tab brings them back
+      setUi((u) => ({ ...u, dragging: false, ...(moved ? {} : { open: !u.open, folded: false }) }));
+    }
   );
   const winStart = useRef(null);
   const dragWindow = (e) => {
@@ -290,12 +437,41 @@ export default function StickyNotes() {
     winStart.current = { left, top };
     moveWindow(e);
   };
+  // resizing: from the left or right edge, the bottom edge, or a bottom corner
+  const sectionRef = useRef(null);
+  const sizeStart = useRef(null);
+  const resize = (edges) => (e) => {
+    e.stopPropagation();
+    sizeStart.current = { left, width, height: sectionRef.current?.offsetHeight || MIN_H, edges };
+    resizeWindow(e);
+  };
+  const resizeWindow = dragger(
+    (ev, start) => {
+      const s0 = sizeStart.current;
+      const dx = ev.clientX - start.x;
+      const dy = ev.clientY - start.y;
+      setUi((u) => {
+        const next = { ...u };
+        if (s0.edges.includes('r')) next.w = clamp(s0.width + dx, MIN_W, Math.min(MAX_W, window.innerWidth - s0.left - 8));
+        if (s0.edges.includes('l')) {
+          const w = clamp(s0.width - dx, MIN_W, Math.min(MAX_W, s0.left + s0.width - 8));
+          next.w = w;
+          next.x = s0.left + s0.width - w;
+        }
+        if (s0.edges.includes('b')) next.h = clamp(s0.height + dy, MIN_H, window.innerHeight - top - 8);
+        return next;
+      });
+    },
+    () => {}
+  );
+  const resetSize = () => setUi((u) => ({ ...u, w: null, h: null }));
+
   const moveWindow = dragger(
     (ev, start) => setUi((u) => ({ ...u, x: winStart.current.left + ev.clientX - start.x, y: winStart.current.top + ev.clientY - start.y })),
     () => {}
   );
 
-  const count = notes?.length;
+  const count = st.notes?.length;
   const onLeft = ui.side === 'left';
 
   return (
@@ -303,7 +479,7 @@ export default function StickyNotes() {
       {/* the tab on the edge of the screen (on a phone the open window covers the width, so the tab waits until it is hidden) */}
       {!(phone && ui.open) && (
         <button type="button" onPointerDown={dragTab}
-          aria-label={ui.open ? 'Hide sticky notes' : 'Open sticky notes'} aria-expanded={ui.open}
+          aria-label={pip ? 'Bring sticky notes back into the page' : ui.open ? 'Hide sticky notes' : 'Open sticky notes'} aria-expanded={ui.open}
           className={`group fixed z-[46] flex w-9 touch-none select-none flex-col items-center justify-center gap-1 border border-black/20 shadow-lg ${ui.dragging ? 'cursor-grabbing' : 'cursor-grab'} ${onLeft ? 'left-0 rounded-r-xl border-l-0' : 'right-0 rounded-l-xl border-r-0'}`}
           style={{ top: tabTop, height: TAB_H, background: COLORS.yellow.bg, color: INK }}>
           <Svg d={ICON.sticky} className="h-5 w-5" />
@@ -312,63 +488,54 @@ export default function StickyNotes() {
           {!ui.dragging && (
             <span aria-hidden="true"
               className={`pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap border border-brass/60 bg-night px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-paper opacity-0 transition-all duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ${onLeft ? 'left-full ml-2 -translate-x-1 group-hover:translate-x-0' : 'right-full mr-2 translate-x-1 group-hover:translate-x-0'}`}>
-              Sticky notes
+              {pip ? 'Sticky notes · popped out' : 'Sticky notes'}
             </span>
           )}
         </button>
       )}
 
       {ui.open && (
-        <section role="dialog" aria-label="Sticky notes"
+        <section ref={sectionRef} role="dialog" aria-label="Sticky notes"
           className="fixed z-[45] flex flex-col overflow-hidden border border-brass/50 bg-[#1C1A18] shadow-[0_18px_50px_rgba(0,0,0,0.7)]"
-          style={{ left, top, width, maxHeight: view.h - top - 8, fontFamily: SYSTEM_FONT }}>
+          style={{ left, top, width, height: height ?? undefined, maxHeight: view.h - top - 8, fontFamily: SYSTEM_FONT }}>
           {/* title bar: drag it to move the window */}
           <header onPointerDown={dragWindow} className={`flex h-10 shrink-0 touch-none select-none items-center gap-2 border-b border-white/10 bg-night px-3 ${phone ? '' : 'cursor-grab active:cursor-grabbing'}`}>
-            <SnMark />
-            <p className="min-w-0 flex-1 truncate font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-paper">
-              Sticky notes{saving ? <span className="font-normal normal-case tracking-normal text-white/40"> · saving</span> : ''}
-            </p>
-            <div className="relative flex items-center">
-              <button type="button" onClick={() => setMenuOpen((v) => !v)} title="New note" aria-label="New note" aria-haspopup="menu" aria-expanded={menuOpen}
-                className="flex h-7 w-7 items-center justify-center text-white/70 hover:bg-white/10 hover:text-brass"><Svg d={ICON.plus} /></button>
-              <button type="button" onClick={() => setUi((u) => ({ ...u, folded: !u.folded }))} title={ui.folded ? 'Unfold' : 'Fold'} aria-label={ui.folded ? 'Unfold sticky notes' : 'Fold sticky notes'}
-                className="flex h-7 w-7 items-center justify-center text-white/70 hover:bg-white/10 hover:text-brass"><Svg d={ui.folded ? ICON.unfold : ICON.fold} /></button>
-              {!phone && (
-                <button type="button" onClick={() => setUi((u) => ({ ...u, wide: !u.wide }))} title={ui.wide ? 'Narrower' : 'Wider'} aria-label={ui.wide ? 'Make narrower' : 'Make wider'}
-                  className="flex h-7 w-7 items-center justify-center text-white/70 hover:bg-white/10 hover:text-brass"><Svg d={ui.wide ? ICON.narrower : ICON.wider} /></button>
-              )}
-              <button type="button" onClick={() => setUi((u) => ({ ...u, open: false }))} title="Hide" aria-label="Hide sticky notes"
-                className="flex h-7 w-7 items-center justify-center text-white/70 hover:bg-white/10 hover:text-brass"><Svg d={ICON.hide} /></button>
-              {menuOpen && (
-                <div role="menu" className="absolute right-0 top-8 z-20 w-44 overflow-hidden rounded-lg border border-white/15 bg-[#2A2724] py-1 text-[13px] text-white shadow-xl">
-                  <button type="button" role="menuitem" onClick={() => add('text')} className="block w-full px-3 py-1.5 text-left hover:bg-[#0A84FF] hover:text-white">New note</button>
-                  <button type="button" role="menuitem" onClick={() => add('list')} className="block w-full px-3 py-1.5 text-left hover:bg-[#0A84FF] hover:text-white">New to-do list</button>
-                  <div className="my-1 border-t border-white/10" />
-                  <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setUi((u) => ({ ...u, open: false })); }} className="block w-full px-3 py-1.5 text-left hover:bg-[#0A84FF] hover:text-white">Hide</button>
-                </div>
-              )}
-            </div>
+            <Title saving={st.saving} />
+            <NewMenu st={st} open={menuOpen} setOpen={setMenuOpen} extra={[{ label: 'Pop out of the website', onClick: popOut }, { label: 'Hide', onClick: () => setUi((u) => ({ ...u, open: false })) }]} />
+            <button type="button" onClick={popOut} title="Pop out: keep the notes on top of other apps" aria-label="Pop sticky notes out of the website" className={barButton}><Svg d={ICON.popout} /></button>
+            <button type="button" onClick={() => setUi((u) => ({ ...u, folded: !u.folded }))} title={ui.folded ? 'Unfold' : 'Fold'} aria-label={ui.folded ? 'Unfold sticky notes' : 'Fold sticky notes'} className={barButton}><Svg d={ui.folded ? ICON.unfold : ICON.fold} /></button>
+            <button type="button" onClick={() => setUi((u) => ({ ...u, open: false }))} title="Hide" aria-label="Hide sticky notes" className={barButton}><Svg d={ICON.hide} /></button>
           </header>
 
           {!ui.folded && (
             <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2" onPointerDown={() => menuOpen && setMenuOpen(false)}>
-              {error && <p className="rounded-md bg-[#E5534B] px-3 py-2 text-xs text-white">{error}</p>}
-              {notes === null && !error && <p className="px-2 py-6 text-center text-sm text-white/50">Loading...</p>}
-              {notes?.length === 0 && (
-                <div className="px-3 py-6 text-center text-sm text-white/70">
-                  <p>No sticky notes yet.</p>
-                  <div className="mt-3 flex justify-center gap-2">
-                    <button type="button" onClick={() => add('text')} className="rounded-md px-3 py-1.5 font-semibold hover:brightness-95" style={{ background: COLORS.yellow.bg, color: INK }}>New note</button>
-                    <button type="button" onClick={() => add('list')} className="rounded-md border border-white/30 px-3 py-1.5 text-white hover:bg-white/10">New to-do list</button>
-                  </div>
-                </div>
-              )}
-              {notes?.map((n) => <Sticky key={n.id} note={n} onChange={(patch) => change(n.id, patch)} onDelete={() => remove(n.id)} />)}
+              <Board st={st} />
             </div>
           )}
           {ui.folded && count > 0 && <p className="px-3 py-1.5 text-xs text-white/50">{count} {count === 1 ? 'note' : 'notes'}</p>}
+
+          {/* resize handles: the side edges change the width, the bottom edge the height, the corners both */}
+          {!phone && (
+            <>
+              <div onPointerDown={resize('l')} aria-hidden="true" className="absolute bottom-3 left-0 top-10 w-1.5 cursor-ew-resize touch-none hover:bg-brass/40" />
+              <div onPointerDown={resize('r')} aria-hidden="true" className="absolute bottom-3 right-0 top-10 w-1.5 cursor-ew-resize touch-none hover:bg-brass/40" />
+            </>
+          )}
+          {!ui.folded && (
+            <>
+              <div onPointerDown={resize('b')} aria-hidden="true" className="absolute bottom-0 left-3 right-3 h-1.5 cursor-ns-resize touch-none hover:bg-brass/40" />
+              {!phone && <div onPointerDown={resize('lb')} aria-hidden="true" className="absolute bottom-0 left-0 h-3 w-3 cursor-nesw-resize touch-none" />}
+              <button type="button" onPointerDown={phone ? resize('b') : resize('rb')} onDoubleClick={resetSize}
+                title="Drag to resize (double-click for the first size)" aria-label="Resize sticky notes"
+                className={`absolute bottom-0 right-0 flex h-4 w-4 items-end justify-end touch-none p-[2px] text-brass/70 hover:text-brass ${phone ? 'cursor-ns-resize' : 'cursor-nwse-resize'}`}>
+                <svg viewBox="0 0 10 10" className="h-2.5 w-2.5" aria-hidden="true"><path d="M9 3 3 9M9 6 6 9" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" /></svg>
+              </button>
+            </>
+          )}
         </section>
       )}
+
+      {pip && createPortal(<PoppedOut st={st} onBack={popIn} />, pip.document.body)}
     </>
   );
 }
