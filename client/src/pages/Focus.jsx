@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import api, { getError } from '../api/axios';
+import { FocusAura, SilkLines } from '../components/Cosmos';
 import { BREAK_TRACKS, DEFAULT_MUSIC, FOCUS_TRACKS, createMusic, loadMusic, saveMusic, trackName } from '../lib/music';
 
 const DEFAULT_PLAN = [
@@ -195,6 +196,7 @@ export default function Focus() {
   // { plan, label, index, endAt, left, focusDone }
   const run = useRef(null);
   const audio = useRef(null);
+  const ringRef = useRef(null); // the timer ring, the centre of its background animation
 
   // alarm settings and the alarm that is ringing now
   const [alarmCfg, setAlarmCfg] = useState(loadAlarm);
@@ -515,7 +517,9 @@ export default function Focus() {
       {notice && <p className="alert-ok">{notice}</p>}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-        <div className="card flex flex-col items-center py-8">
+        <div className="card relative isolate flex flex-col items-center overflow-hidden py-8">
+          {/* the living background: light, rings rippling from the timer, orbiting dust, a progress sweep */}
+          <FocusAura centerRef={ringRef} running={status === 'running'} rest={current.kind === 'break'} progress={progress} />
           {/* the steps of the plan; the current one is yellow */}
           <div className="mb-4 flex flex-wrap justify-center gap-2">
             {shown.map((s, i) => {
@@ -532,7 +536,7 @@ export default function Focus() {
             })}
           </div>
 
-          <div className={`relative h-64 w-64 ${status === 'running' ? (current.kind === 'focus' ? 'focus-live' : 'focus-live rest') : ''}`}>
+          <div ref={ringRef} className={`relative h-64 w-64 ${status === 'running' ? (current.kind === 'focus' ? 'focus-live' : 'focus-live rest') : ''}`}>
             <svg viewBox="0 0 250 250" className="h-full w-full -rotate-90">
               <circle cx="125" cy="125" r={R} fill="none" className="stroke-base-400" strokeWidth="10" />
               <circle
@@ -592,7 +596,8 @@ export default function Focus() {
 
         <div className="space-y-6">
           {/* plan editor */}
-          <div className="card space-y-3">
+          <div className="card relative isolate space-y-3 overflow-hidden">
+            <SilkLines />
             <h2 className="heading text-32">Session plan</h2>
             <ol className="space-y-2">
               {plan.map((s, i) => (
@@ -631,7 +636,8 @@ export default function Focus() {
           </div>
 
           {/* music settings */}
-          <div className="card space-y-3">
+          <div className="card relative isolate space-y-3 overflow-hidden">
+            <SilkLines lines={5} />
             <div className="flex items-center justify-between gap-3">
               <h2 className="heading text-32">Music</h2>
               <label className="flex cursor-pointer items-center gap-2 text-sm text-muted">
