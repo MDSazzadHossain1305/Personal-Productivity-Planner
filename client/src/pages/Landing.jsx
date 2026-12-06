@@ -8,6 +8,7 @@ import Cursor from '../components/Cursor';
 import { BlurWords, ScrollLit, TileGlobe, TimeHole, smooth } from '../components/Cosmos';
 import { createMusic } from '../lib/music';
 import { usePublicLook } from '../lib/look';
+import { TipTicker } from '../components/Tips';
 
 const sections = [
   { title: 'Inside', href: '#inside' },
@@ -46,9 +47,9 @@ const faq = [
 ];
 
 const team = [
-  { name: 'MD Sazzad Hossain', id: '241-35-305', role: 'Team lead', img: '/img/team/sazzad.jpg', built: ['Sign-in and profile', 'Notes', 'Focus timer', 'Analytics'] },
-  { name: 'Raiba Rahman Opshori', id: '241-35-213', role: 'Developer', img: '/img/team/raiba.jpg', built: ['Tasks', 'Goals', 'Reminders', 'Streaks and awards'] },
-  { name: 'Ajassum Rubaiya Arin', id: '241-35-286', role: 'Developer', img: '/img/team/arin.jpg', built: ['Calendar', 'Habit tracker', 'Dashboard', 'Settings'] },
+  { name: 'MD Sazzad Hossain', id: '241-35-305', role: 'Team lead', img: '/img/team/sazzad.jpg' },
+  { name: 'Raiba Rahman Opshori', id: '241-35-213', role: 'Developer', img: '/img/team/raiba.jpg' },
+  { name: 'Ajassum Rubaiya Arin', id: '241-35-286', role: 'Developer', img: '/img/team/arin.jpg' },
 ];
 
 // "Sound": calm music for the page, with a little moving equaliser while it plays
@@ -190,15 +191,6 @@ function Member({ member }) {
       <figcaption className="flex flex-col gap-3 pt-4">
         <Heading as="h3" size="h4" className="text-balance lg:flex lg:min-h-[2em] lg:items-end">{member.name}</Heading>
         <p className="font-mono text-12 uppercase tracking-[0.3em] text-muted">Student ID {member.id}</p>
-        <Ornament className="my-1" />
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-2 font-mono text-[0.9rem] leading-snug text-paper" aria-label={`Features built by ${member.name}`}>
-          {member.built.map((b) => (
-            <li key={b} className="flex items-baseline gap-2">
-              <span className="size-1 shrink-0 -translate-y-0.5 rotate-45 bg-brass/80" aria-hidden="true" />
-              {b}
-            </li>
-          ))}
-        </ul>
       </figcaption>
     </figure>
   );
@@ -277,9 +269,9 @@ function Hero({ user, start }) {
 
         {/* the title, bottom left */}
         <div ref={intro} className="absolute inset-x-6 bottom-10 z-10 flex flex-col items-start gap-5 md:inset-x-10 md:bottom-14">
-          <p className="font-mono text-12 uppercase tracking-[0.35em] text-brass">Personal productivity planner &middot; SE331 Group 04</p>
+          <p className="font-mono text-12 uppercase tracking-[0.35em] text-brass">Personal productivity planner</p>
           <Heading as="h1" size="h1" className="drop-shadow-[0_6px_30px_rgba(0,0,0,0.8)]"><BlurWords text="Kaaj kormo" delay={200} step={160} /></Heading>
-          <Text className="max-w-md text-paper/85">Tasks, calendar, notes, focus, goals and habits. From the first plan to the last tick, in one place.</Text>
+          <TipTicker className="max-w-lg" />
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <GLink variant="button" to={start}>{user ? 'Open your planner' : 'Start planning'}</GLink>
             {!user && (
@@ -392,7 +384,7 @@ export default function Landing() {
             </div>
           </div>
           <div className="flex flex-col gap-16 lg:gap-24">
-            <ScrollLit className="mx-auto max-w-3xl text-center text-40/10 font-grunge" text="Three students, twelve features, one planner. Each of us built four of them." />
+            <ScrollLit className="mx-auto max-w-3xl text-center text-40/10 font-grunge" text="Three students, twelve features, one planner." />
             <div className="grid grid-cols-1 gap-16 lg:grid-cols-3 lg:gap-10">
               {team.map((m, i) => (
                 <Reveal key={m.id} delay={i * 150}>
@@ -407,7 +399,6 @@ export default function Landing() {
                   <Heading as="p" size="h4">Sadia Sultana Dia</Heading>
                   <Ornament className="w-40" />
                   <Text className="text-muted">Department of Software Engineering, Daffodil International University</Text>
-                  <p className="font-mono text-12 uppercase tracking-[0.3em] text-paper">SE331 Capstone &middot; Group 04 &middot; Section D1</p>
                 </div>
               </div>
             </Reveal>
