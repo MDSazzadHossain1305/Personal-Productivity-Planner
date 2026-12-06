@@ -49,14 +49,14 @@ export default function AuthLayout({ title, subtitle, children }) {
     <div className="auth-page relative min-h-screen overflow-hidden" onInputCapture={typed} onFocusCapture={focus} onBlurCapture={blur} onSubmitCapture={submit}>
       <Cursor />
       <div className="pointer-events-none fixed inset-0" aria-hidden="true">
-        <TimeHole progress={progress} speed={speed} at={{ x: 0.3, y: 0.5, r: 0.17 }} count={calm ? 900 : 2600} />
+        <TimeHole progress={progress} speed={speed} at={{ x: 0.5, y: 0.5, r: 0.27 }} count={calm ? 1200 : 3600} />
       </div>
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_30%_50%,transparent_25%,rgba(0,0,0,0.6)_100%)]" aria-hidden="true" />
+      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_50%_50%,transparent_45%,rgba(0,0,0,0.35)_100%)]" aria-hidden="true" />
 
-      {/* one large glass panel over the whole page: the black hole shows through on the left */}
+      {/* one large glass panel over the whole page; the black hole behind it fills the screen and shows through */}
       <div className="page-enter relative z-10 flex min-h-screen items-center justify-center p-3 md:p-8">
-        <section className="auth-card grid w-full max-w-6xl overflow-hidden rounded-[32px] border border-paper/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_50px_140px_-40px_rgba(0,0,0,0.95)] lg:min-h-[min(780px,90vh)] lg:grid-cols-[1.15fr_1fr]">
-          <div className="relative flex flex-col justify-between gap-10 border-b border-paper/10 bg-black/15 p-7 backdrop-blur-[1.5px] md:p-12 lg:border-b-0 lg:border-r">
+        <section className="auth-card grid w-full max-w-6xl overflow-hidden rounded-[32px] border border-paper/12 bg-black/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_50px_140px_-40px_rgba(0,0,0,0.7)] lg:min-h-[min(780px,90vh)] lg:grid-cols-[1.15fr_1fr]">
+          <div className="relative flex flex-col justify-between gap-10 border-b border-paper/10 bg-transparent p-7 [text-shadow:0_2px_18px_rgba(0,0,0,0.95),0_0_4px_rgba(0,0,0,0.8)] md:p-12 lg:border-b-0 lg:border-r">
             <Link to="/welcome" aria-label="Kaajkormo home" className="inline-block self-start"><Logo animated /></Link>
             <div>
               <p className="font-mono text-[11px] uppercase tracking-[0.4em] text-brass">Personal productivity planner</p>
@@ -69,7 +69,7 @@ export default function AuthLayout({ title, subtitle, children }) {
               ))}
             </ul>
           </div>
-          <div className="flex flex-col justify-center bg-black/55 p-7 backdrop-blur-xl md:p-12">
+          <div className="flex flex-col justify-center bg-black/30 p-7 backdrop-blur-[6px] md:p-12">
             {children}
             <p className="mt-8 text-center font-mono text-[10px] uppercase tracking-[0.35em] text-muted/80">Type to speed up time</p>
           </div>
