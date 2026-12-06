@@ -854,3 +854,13 @@
 :root[data-mode="day"][data-chrome="light"] .chrome a[aria-current="page"] { background: color-mix(in oklab, var(--color-brass) 10%, #fff); }
 :root[data-mode="day"][data-chrome="light"] .chrome a:hover { background: var(--color-base-300); }
 :root[data-mode="day"][data-chrome="light"] .gold-hairline::after { opacity: 0.6; }
+
+/* ---- the Sun Clock's face is the live sun; a classier logo by day ---- */
+.sun-clock .sc-sun { -webkit-mask-image: radial-gradient(circle, #000 36%, transparent 68%); mask-image: radial-gradient(circle, #000 36%, transparent 68%); }
+.sun-clock .sc-label { font: 700 12px var(--font-mono); fill: rgba(90, 52, 10, 0.75); }
+.sun-clock .sc-sec { transition: transform 0.25s cubic-bezier(0.4, 2.2, 0.5, 1); }
+/* by day (white menu, or on the page) the K clock badge is ivory with a gold edge */
+:root[data-mode="day"][data-chrome="light"] .kk-mark, :root[data-mode="day"] main .kk-mark {
+  --mark-tile: #fbf6ea; --mark-k: #241a0c; --mark-edge: rgba(196, 140, 50, 0.65);
+  filter: drop-shadow(0 3px 8px rgba(140, 95, 25, 0.22));
+}

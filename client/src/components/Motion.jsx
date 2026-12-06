@@ -19,7 +19,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import SunClock from './SunClock';
-import { SunBurst, TimeHole } from './Cosmos';
+import { TimeHole } from './Cosmos';
 
 // what rises into view: cards and panels, headings, and the items of grids, lists and tables
 const REVEAL = 'main :is(.card, .panel, .reveal-me, h2, [class*="grid-cols"] > *, ul > li, ol > li, tbody > tr)';
@@ -257,10 +257,7 @@ function Screensaver() {
   return createPortal(
     <div className={`saver ${day ? 'saver-day' : ''}`} aria-hidden="true">
       {day ? (
-        <>
-          <div className="absolute inset-0"><SunBurst at={{ x: 0.5, y: 0.42, r: 0.25 }} count={2000} /></div>
-          <div className="relative mt-[-6vh]"><SunClock size={Math.min(window.innerHeight * 0.42, 340)} /></div>
-        </>
+        <SunClock size={Math.min(window.innerHeight * 0.46, 380)} particles={1400} />
       ) : (
         <>
           <div className="absolute inset-0"><TimeHole at={{ x: 0.5, y: 0.42, r: 0.12 }} count={1800} /></div>
@@ -313,6 +310,197 @@ function Sky() {
       }
     };
     window.addEventListener('pointermove', move, { passive: true });
+    // the day sky: clouds, flocks of birds, butterflies, dandelion seeds, a paper plane, a hot-air
+    // balloon and sparkles of light. Soft and slow, so it never pulls the eye from the work.
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const scene = {
+      clouds: Array.from({ length: 5 }, (_, i) => ({ x: rnd(-0.1, 1), y: rnd(0.06, 0.5), s: rnd(0.7, 1.4), v: rnd(6, 13), puffs: Array.from({ length: 5 }, (_, j) => ({ dx: (j - 2) * 26 + rnd(-6, 6), dy: rnd(-12, 6), r: rnd(22, 36) })), k: i })),
+      flocks: [],
+      nextFlock: performance.now() + 1500,
+      flies: Array.from({ length: 3 }, (_, i) => ({ cx: rnd(0.15, 0.85), cy: rnd(0.55, 0.9), ph: rnd(0, 6.28), sp: rnd(0.15, 0.3), hue: i })),
+      seeds: Array.from({ length: 14 }, () => ({ x: Math.random(), y: Math.random(), v: rnd(6, 16), sw: rnd(0, 6.28), s: rnd(0.7, 1.2) })),
+      plane: null,
+      nextPlane: performance.now() + 9000,
+      balloon: { x: rnd(0.1, 0.4), y: rnd(0.18, 0.3), v: 4.5 },
+      sparks: Array.from({ length: 18 }, () => ({ x: Math.random(), y: Math.random(), r: rnd(6, 18), ph: rnd(0, 6.28), sp: rnd(0.4, 1.1) })),
+    };
+    const drawDay = (t, dt) => {
+      const sec = t / 1000;
+      // sparkles of light
+      for (const b of scene.sparks) {
+        const a = 0.06 + 0.06 * Math.sin(sec * b.sp + b.ph);
+        const g = ctx.createRadialGradient(b.x * w, b.y * h, 0, b.x * w, b.y * h, b.r);
+        g.addColorStop(0, `rgba(255, 214, 130, ${a})`);
+        g.addColorStop(1, 'rgba(255, 214, 130, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(b.x * w - b.r, b.y * h - b.r, b.r * 2, b.r * 2);
+      }
+      // clouds drifting right
+      for (const c of scene.clouds) {
+        c.x += (c.v * dt) / w;
+        if (c.x > 1.15) {
+          c.x = -0.15;
+          c.y = rnd(0.06, 0.5);
+        }
+        const cx = c.x * w;
+        const cy = c.y * h;
+        for (const p of c.puffs) {
+          const r = p.r * c.s;
+          const g = ctx.createRadialGradient(cx + p.dx * c.s, cy + p.dy * c.s, 0, cx + p.dx * c.s, cy + p.dy * c.s, r);
+          g.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+          g.addColorStop(0.6, 'rgba(255, 255, 255, 0.45)');
+          g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(cx + p.dx * c.s, cy + p.dy * c.s, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      // the hot-air balloon, drifting and bobbing
+      {
+        const bl = scene.balloon;
+        bl.x += (bl.v * dt) / w;
+        if (bl.x > 1.08) bl.x = -0.08;
+        const x = bl.x * w;
+        const y = bl.y * h + Math.sin(sec * 0.6) * 8;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.globalAlpha = 0.8;
+        const env = ctx.createLinearGradient(-18, 0, 18, 0);
+        env.addColorStop(0, '#e9a23b');
+        env.addColorStop(0.35, '#fff1cf');
+        env.addColorStop(0.5, '#e9a23b');
+        env.addColorStop(0.65, '#fff1cf');
+        env.addColorStop(1, '#d48a24');
+        ctx.fillStyle = env;
+        ctx.beginPath();
+        ctx.moveTo(0, 24);
+        ctx.bezierCurveTo(-26, 4, -22, -28, 0, -28);
+        ctx.bezierCurveTo(22, -28, 26, 4, 0, 24);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(120, 80, 20, 0.5)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(-5, 22);
+        ctx.lineTo(-4, 32);
+        ctx.moveTo(5, 22);
+        ctx.lineTo(4, 32);
+        ctx.stroke();
+        ctx.fillStyle = '#8a5a1c';
+        ctx.fillRect(-5, 32, 10, 7);
+        ctx.restore();
+      }
+      // flocks of birds in a V, wings beating
+      if (t > scene.nextFlock) {
+        const n = Math.floor(rnd(3, 7));
+        const y0 = rnd(0.1, 0.4) * h;
+        const dir = Math.random() < 0.7 ? 1 : -1;
+        scene.flocks.push({ x: dir > 0 ? -60 : w + 60, y: y0, dir, v: rnd(55, 85), birds: Array.from({ length: n }, (_, i) => ({ dx: -Math.ceil(i / 2) * 22, dy: (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 12, ph: rnd(0, 6.28), s: rnd(0.8, 1.15) })) });
+        scene.nextFlock = t + rnd(7000, 14000);
+      }
+      ctx.strokeStyle = 'rgba(52, 40, 26, 0.55)';
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      scene.flocks = scene.flocks.filter((f) => {
+        f.x += f.dir * f.v * dt;
+        for (const b of f.birds) {
+          const bx = f.x + b.dx * f.dir;
+          const by = f.y + b.dy + Math.sin(sec * 1.4 + b.ph) * 3;
+          const flap = Math.sin(sec * 9 + b.ph) * 5 * b.s;
+          const span = 9 * b.s;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(bx - span, by - flap);
+          ctx.quadraticCurveTo(bx - span / 2, by - 3 - flap / 2, bx, by);
+          ctx.quadraticCurveTo(bx + span / 2, by - 3 - flap / 2, bx + span, by - flap);
+          ctx.stroke();
+        }
+        return f.dir > 0 ? f.x < w + 200 : f.x > -200;
+      });
+      // butterflies fluttering in loops
+      for (const f of scene.flies) {
+        const x = (f.cx + Math.sin(sec * f.sp + f.ph) * 0.08 + Math.sin(sec * f.sp * 2.3) * 0.03) * w;
+        const y = (f.cy + Math.cos(sec * f.sp * 1.3 + f.ph) * 0.06) * h;
+        const flap = Math.abs(Math.sin(sec * 11 + f.ph));
+        const col = ['rgba(236, 150, 40, 0.75)', 'rgba(250, 200, 70, 0.8)', 'rgba(222, 120, 60, 0.7)'][f.hue];
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(Math.sin(sec * f.sp + f.ph) * 0.4);
+        ctx.fillStyle = col;
+        for (const side of [-1, 1]) {
+          ctx.beginPath();
+          ctx.ellipse(side * 4 * (0.3 + flap * 0.7), -2, 4.5 * (0.3 + flap * 0.7), 6, side * 0.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.ellipse(side * 3 * (0.3 + flap * 0.7), 4, 3 * (0.3 + flap * 0.7), 4, -side * 0.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(60, 40, 20, 0.8)';
+        ctx.fillRect(-0.6, -5, 1.2, 10);
+        ctx.restore();
+      }
+      // dandelion seeds floating up on the breeze
+      ctx.lineWidth = 0.7;
+      for (const d of scene.seeds) {
+        d.y -= (d.v * dt) / h;
+        d.x += (Math.sin(sec * 0.8 + d.sw) * 6 * dt + 4 * dt) / w;
+        if (d.y < -0.05) {
+          d.y = 1.05;
+          d.x = Math.random();
+        }
+        if (d.x > 1.05) d.x = -0.05;
+        const x = d.x * w;
+        const y = d.y * h;
+        ctx.strokeStyle = 'rgba(120, 100, 70, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x, y + 9 * d.s);
+        for (let i = 0; i < 7; i += 1) {
+          const a = -Math.PI / 2 + (i - 3) * 0.38;
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + Math.cos(a) * 6 * d.s, y + Math.sin(a) * 6 * d.s);
+        }
+        ctx.stroke();
+      }
+      // a paper plane gliding past now and then, with a dotted trail
+      if (!scene.plane && t > scene.nextPlane) scene.plane = { k: 0, y: rnd(0.25, 0.6) * h, amp: rnd(30, 60) };
+      if (scene.plane) {
+        const pl = scene.plane;
+        pl.k += dt / 9;
+        const px = -40 + pl.k * (w + 80);
+        const py = pl.y + Math.sin(pl.k * Math.PI * 2) * pl.amp;
+        ctx.fillStyle = 'rgba(120, 100, 70, 0.35)';
+        for (let i = 1; i < 14; i += 1) {
+          const kk = pl.k - i * 0.012;
+          if (kk < 0) break;
+          ctx.fillRect(-40 + kk * (w + 80), pl.y + Math.sin(kk * Math.PI * 2) * pl.amp, 1.6, 1.6);
+        }
+        const ang = Math.atan2(Math.cos(pl.k * Math.PI * 2) * pl.amp * Math.PI * 2, w + 80);
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(ang);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+        ctx.strokeStyle = 'rgba(90, 70, 40, 0.55)';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(14, 0);
+        ctx.lineTo(-10, -8);
+        ctx.lineTo(-5, 0);
+        ctx.lineTo(-10, 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(14, 0);
+        ctx.lineTo(-5, 0);
+        ctx.stroke();
+        ctx.restore();
+        if (pl.k > 1) {
+          scene.plane = null;
+          scene.nextPlane = t + rnd(16000, 28000);
+        }
+      }
+    };
     let meteor = null;
     let nextMeteor = performance.now() + 2500;
     let raf = 0;
@@ -377,6 +565,7 @@ function Sky() {
         ctx.arc(sx, sy, 34, 0, Math.PI * 2);
         ctx.fill();
       }
+      if (day) drawDay(t, dt);
       // stars or dust
       ctx.fillStyle = day ? brass : '#fff';
       const scroll = window.scrollY;
