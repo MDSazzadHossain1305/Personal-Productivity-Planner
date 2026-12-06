@@ -4,6 +4,9 @@ import { useAuth } from '../context/AuthContext';
 import GuestButton from '../components/GuestButton';
 import { Container, Dropdown, GLink, Heading, ImageFrame, Text } from '../components/Grunge';
 import Logo from '../components/Logo';
+import Cursor from '../components/Cursor';
+import { BlurWords, ScrollLit, TileGlobe, TimeHole, smooth } from '../components/Cosmos';
+import { createMusic } from '../lib/music';
 
 const sections = [
   { title: 'Inside', href: '#inside' },
@@ -47,6 +50,33 @@ const team = [
   { name: 'Ajassum Rubaiya Arin', id: '241-35-286', role: 'Developer', img: '/img/team/arin.jpg', built: ['Calendar', 'Habit tracker', 'Dashboard', 'Settings'] },
 ];
 
+// "Sound": calm music for the page, with a little moving equaliser while it plays
+const landingMusic = { player: null, ctx: null };
+function SoundButton({ className = '' }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => () => landingMusic.player?.stop(0.3), []);
+  const toggle = () => {
+    try {
+      if (!landingMusic.ctx) landingMusic.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (!landingMusic.player) {
+        landingMusic.player = createMusic();
+        landingMusic.player.setVolume(45);
+      }
+      if (on) landingMusic.player.stop(1.2);
+      else landingMusic.player.play(landingMusic.ctx, 'deep');
+      setOn(!on);
+    } catch {
+      /* no sound in this browser */
+    }
+  };
+  return (
+    <button type="button" onClick={toggle} aria-pressed={on} className={`magnetic inline-flex items-center gap-2 font-mono text-12 uppercase tracking-[0.3em] transition-colors ${on ? 'text-brass' : 'text-muted hover:text-paper'} ${className}`}>
+      <span className={`snd-bars ${on ? 'on' : ''}`} aria-hidden="true"><span /><span /><span /><span /></span>
+      Sound {on ? 'on' : 'off'}
+    </button>
+  );
+}
+
 function TopNav({ user }) {
   const [open, setOpen] = useState(false);
   const last = user ? { title: 'Open planner', to: '/' } : { title: 'Log in', to: '/login' };
@@ -61,8 +91,12 @@ function TopNav({ user }) {
           <li key={s.href} className="whitespace-nowrap"><GLink variant="nav" to={s.href}>{s.title}</GLink></li>
         ))}
         <li className="whitespace-nowrap"><GLink variant="nav" to={last.to}>{last.title}</GLink></li>
+        <li><SoundButton /></li>
       </ul>
-      <button className="btn-ghost !px-3 !text-xl lg:hidden" onClick={() => setOpen(true)} aria-label="Open navigation">Menu</button>
+      <div className="flex items-center gap-4 lg:hidden">
+        <SoundButton className="!tracking-[0.15em]" />
+        <button className="btn-ghost !px-3 !text-xl" onClick={() => setOpen(true)} aria-label="Open navigation">Menu</button>
+      </div>
       {open && (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-night lg:hidden">
           <button className="btn-ghost absolute right-6 top-6 !px-3 !text-xl" onClick={() => setOpen(false)} aria-label="Close navigation">Close</button>
@@ -167,38 +201,129 @@ function Member({ member }) {
   );
 }
 
+// The opening: a gold black hole with a clock dial. Scrolling pulls you in: the title blurs away,
+// "Follow the clock." appears, time runs faster (see the read-out), and past the horizon it all goes
+// dark before the rest of the page.
+function Hero({ user, start }) {
+  const wrap = useRef(null);
+  const progress = useRef(0);
+  const intro = useRef(null);
+  const line1 = useRef(null);
+  const line2 = useRef(null);
+  const hint = useRef(null);
+  const hudDist = useRef(null);
+  const hudTime = useRef(null);
+  const hudClock = useRef(null);
+
+  useEffect(() => {
+    let raf = 0;
+    // fades something in between a and b and out between c and d, with a blur either side
+    const show = (el, v, a, b, c, d) => {
+      if (!el) return;
+      const o = smooth(a, b, v) * (1 - smooth(c, d, v));
+      el.style.opacity = o.toFixed(3);
+      el.style.filter = o > 0.995 ? 'none' : `blur(${((1 - o) * 16).toFixed(1)}px)`;
+      el.style.transform = `translateY(${((1 - o) * (v < b ? 24 : -24)).toFixed(1)}px)`;
+      el.style.visibility = o < 0.01 ? 'hidden' : 'visible';
+    };
+    const update = () => {
+      raf = 0;
+      const el = wrap.current;
+      if (!el) return;
+      const total = el.offsetHeight - window.innerHeight;
+      const p = Math.min(1, Math.max(0, -el.getBoundingClientRect().top / total));
+      progress.current = p;
+      show(intro.current, p, -1, 0, 0.04, 0.2);
+      show(line1.current, p, 0.22, 0.32, 0.46, 0.56);
+      show(line2.current, p, 0.66, 0.76, 0.9, 0.99);
+      show(hint.current, p, -1, 0, 0.02, 0.08);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    const clock = setInterval(() => {
+      if (hudClock.current) hudClock.current.textContent = new Date().toLocaleTimeString('en-GB');
+    }, 1000);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      cancelAnimationFrame(raf);
+      clearInterval(clock);
+    };
+  }, []);
+
+  const hud = (dist, dilation) => {
+    if (hudDist.current) hudDist.current.textContent = dist.toFixed(1);
+    if (hudTime.current) hudTime.current.textContent = dilation.toFixed(2);
+  };
+
+  return (
+    <section ref={wrap} className="relative h-[330vh]" aria-label="Kaajkormo">
+      <div className="sticky top-0 h-[100svh] overflow-hidden">
+        <TimeHole progress={progress} onHud={hud} className="absolute inset-0" />
+
+        {/* read-out in the corner, as on an instrument */}
+        <dl className="absolute right-6 top-24 z-10 grid grid-cols-[auto_auto] gap-x-3 gap-y-1 text-right font-mono text-[11px] uppercase tracking-[0.2em] text-muted md:right-10 md:top-28">
+          <dt>distance</dt><dd className="tabular-nums text-paper"><span ref={hudDist}>24.0</span> Rs</dd>
+          <dt>time</dt><dd className="tabular-nums text-brass"><span ref={hudTime}>1.02</span>&times;</dd>
+          <dt>local</dt><dd className="tabular-nums text-paper" ref={hudClock}>{new Date().toLocaleTimeString('en-GB')}</dd>
+        </dl>
+
+        {/* the title, bottom left */}
+        <div ref={intro} className="absolute inset-x-6 bottom-10 z-10 flex flex-col items-start gap-5 md:inset-x-10 md:bottom-14">
+          <p className="font-mono text-12 uppercase tracking-[0.35em] text-brass">Personal productivity planner &middot; SE331 Group 04</p>
+          <Heading as="h1" size="h1" className="drop-shadow-[0_6px_30px_rgba(0,0,0,0.8)]"><BlurWords text="Kaaj kormo" delay={200} step={160} /></Heading>
+          <Text className="max-w-md text-paper/85">Tasks, calendar, notes, focus, goals and habits. From the first plan to the last tick, in one place.</Text>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <GLink variant="button" to={start}>{user ? 'Open your planner' : 'Start planning'}</GLink>
+            {!user && (
+              <GuestButton className="magnetic cursor-pointer font-grunge text-24 uppercase tracking-wide text-paper underline decoration-2 underline-offset-4 hover:text-muted">
+                Or try it as a guest
+              </GuestButton>
+            )}
+          </div>
+        </div>
+
+        <div ref={hint} className="pointer-events-none absolute bottom-6 left-1/2 z-10 hidden -translate-x-1/2 flex-col items-center gap-2 md:flex">
+          <span className="fall-line" />
+          <span className="font-mono text-[10px] uppercase tracking-[0.35em] text-muted">Scroll to fall in</span>
+        </div>
+
+        {/* the lines met on the way down */}
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-6 text-center">
+          <p ref={line1} className="invisible font-grunge text-64 uppercase leading-none text-paper drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)] md:text-128" style={{ opacity: 0 }}>
+            Follow the clock.
+          </p>
+        </div>
+        <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-6 px-6 text-center">
+          <p ref={line2} className="invisible max-w-5xl font-grunge text-48 uppercase leading-none text-paper md:text-96" style={{ opacity: 0 }}>
+            Beyond the horizon, <span className="text-brass">plans become done.</span>
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function Landing() {
   const { user } = useAuth();
   const start = user ? '/' : '/register';
 
   return (
-    <div id="top" className="px-6 pt-32 md:px-8 md:pt-36">
+    <div id="top">
+      <Cursor hideNative />
       <TopNav user={user} />
+      <Hero user={user} start={start} />
 
+      <div className="px-6 pt-24 md:px-8 md:pt-32">
       <main className="flex flex-col gap-28 lg:gap-40 xl:gap-48">
-        {/* hero */}
-        <Container variant="xl" className="min-h-screen !gap-8">
-          <div className="flex flex-col gap-8 md:flex-row">
-            <div className="flex flex-col items-start gap-4 md:flex-2">
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                <GLink variant="button" to={start}>{user ? 'Open your planner' : 'Start planning'}</GLink>
-                {!user && (
-                  <GuestButton className="cursor-pointer font-grunge text-24 uppercase tracking-wide text-paper underline decoration-2 underline-offset-4 hover:text-muted">
-                    Or try it as a guest
-                  </GuestButton>
-                )}
-              </div>
-              <Heading as="h1" size="h1">Kaaj kormo</Heading>
-            </div>
-            <div className="h-[420px] flex-1 md:h-[500px]">
-              <ImageFrame src="/img/hero.jpg" alt="A laptop and a coffee mug on a white desk" />
-            </div>
-          </div>
-        </Container>
 
         {/* what is inside */}
         <Container variant="lg" id="inside" className="scroll-mt-24 items-center">
-          <Heading className="text-center">Inside</Heading>
+          <Heading className="text-center"><BlurWords text="Inside" /></Heading>
           <div className="grid w-full grid-cols-1 gap-16 lg:grid-cols-2">
             {cards.map((c) => <Card key={c.tag} card={c} />)}
           </div>
@@ -206,23 +331,28 @@ export default function Landing() {
         </Container>
 
         {/* feature list */}
-        <Container variant="md" id="features" className="scroll-mt-24">
-          <Heading className="text-center">Features</Heading>
-          <div className="flex flex-col gap-4">
+        <Container variant="xl" id="features" className="scroll-mt-24">
+          <Heading className="text-center"><BlurWords text="Features" /></Heading>
+          <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
             <div className="flex flex-col gap-4 border-3 border-paper p-6">
               {features.map(([title, text]) => (
                 <Dropdown key={title} title={title}>{text}</Dropdown>
               ))}
+            </div>
+            {/* a globe of tiles: every tile a day, turning toward the pointer */}
+            <div className="relative mx-auto aspect-square w-full max-w-[520px]">
+              <TileGlobe />
+              <p className="absolute bottom-2 right-2 font-mono text-[11px] uppercase tracking-[0.25em] text-muted">420 tiles &middot; one for every day</p>
             </div>
           </div>
         </Container>
 
         {/* about */}
         <Container variant="xl" id="about" className="scroll-mt-24">
-          <Heading className="text-center">About</Heading>
+          <Heading className="text-center"><BlurWords text="About" /></Heading>
           <div className="flex flex-col gap-10 lg:flex-row lg:gap-16">
             <div className="flex flex-col items-start gap-6 text-paper lg:flex-1 lg:pt-6">
-              <Text variant="xl">Kaajkormo is Bangla for the everyday work that fills a day. This planner keeps all of it in one place.</Text>
+              <ScrollLit className="text-40/10 font-grunge" text="Kaajkormo is Bangla for the everyday work that fills a day. This planner keeps all of it in one place." />
               <Text>Most people plan with four or five separate tools: a to-do app, a calendar, a notes app, a timer. Kaajkormo puts them behind one login, so today&apos;s tasks, the next event and the habit you promised yourself are on the same screen.</Text>
               <Text>It is the SE331 capstone project of Group 04: MD Sazzad Hossain, Raiba Rahman Opshori and Ajassum Rubaiya Arin. It is built with React, Express and MongoDB.</Text>
               <GLink variant="button" to={start}>{user ? 'Open your planner' : 'Start planning'}</GLink>
@@ -235,7 +365,7 @@ export default function Landing() {
 
         {/* faq */}
         <Container variant="md" id="faq" className="scroll-mt-24">
-          <Heading className="text-center">FAQ</Heading>
+          <Heading className="text-center"><BlurWords text="FAQ" /></Heading>
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-4 border-3 border-paper p-6">
               {faq.map(([title, text]) => (
@@ -248,7 +378,7 @@ export default function Landing() {
         {/* team */}
         <Container variant="xl" id="team" className="scroll-mt-24">
           <div className="flex flex-col items-center gap-8">
-            <Heading className="text-center">Team</Heading>
+            <Heading className="text-center"><BlurWords text="Team" /></Heading>
             <div className="flex w-full max-w-xl items-center justify-center gap-3 text-brass sm:gap-4">
               <span className="hidden h-px flex-1 bg-brass/50 sm:block" />
               <span className="size-1.5 rotate-45 bg-brass" aria-hidden="true" />
@@ -258,9 +388,7 @@ export default function Landing() {
             </div>
           </div>
           <div className="flex flex-col gap-16 lg:gap-24">
-            <Text variant="xl" className="mx-auto max-w-3xl text-center text-paper">
-              Three students, twelve features, one planner. Each of us built four of them.
-            </Text>
+            <ScrollLit className="mx-auto max-w-3xl text-center text-40/10 font-grunge" text="Three students, twelve features, one planner. Each of us built four of them." />
             <div className="grid grid-cols-1 gap-16 lg:grid-cols-3 lg:gap-10">
               {team.map((m, i) => (
                 <Reveal key={m.id} delay={i * 150}>
@@ -310,6 +438,7 @@ export default function Landing() {
           </p>
         </div>
       </footer>
+      </div>
     </div>
   );
 }

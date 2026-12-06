@@ -392,6 +392,15 @@ export default function Settings() {
                 ]}
               />
             </Row>
+            <Row label="Animations" hint="Full adds a ring that follows the pointer, buttons that lean toward it and titles that rise out of a blur. Calm keeps things still.">
+              <Segmented
+                name="Animations" value={form.motion || 'full'} onChange={set('motion')}
+                options={[
+                  { value: 'full', label: 'Full' },
+                  { value: 'calm', label: 'Calm' },
+                ]}
+              />
+            </Row>
             <Row label="Font style" hint="Grunge is the original. Classic, Elegant and Modern are calmer fonts for headings and text.">
               <FontPicker value={form.font || 'grunge'} onChange={set('font')} />
             </Row>

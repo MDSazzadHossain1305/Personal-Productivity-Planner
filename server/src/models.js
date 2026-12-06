@@ -64,6 +64,7 @@ const userSchema = new Schema({
     textSize: { type: String, enum: ['normal', 'large', 'xlarge'], default: 'normal' },
     mode: { type: String, enum: ['night', 'day'], default: 'night' }, // dark or light (day)
     font: { type: String, enum: ['grunge', 'classic', 'elegant', 'modern'], default: 'grunge' }, // font style
+    motion: { type: String, enum: ['full', 'calm'], default: 'full' }, // animations: full or calm
   },
 }, options);
 

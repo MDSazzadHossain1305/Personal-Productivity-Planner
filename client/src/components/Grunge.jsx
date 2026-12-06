@@ -98,7 +98,7 @@ export function Dropdown({ title, children }) {
 
 const linkStyle = {
   inline: 'font-mono font-semibold underline underline-offset-3 hover:text-muted',
-  button: 'inline-block border-2 border-paper px-6 py-2 font-grunge text-24 uppercase tracking-wide hover:bg-paper hover:text-night',
+  button: 'magnetic inline-block border-2 border-paper px-6 py-2 font-grunge text-24 uppercase tracking-wide hover:bg-paper hover:text-night',
   nav: 'font-grunge text-24 uppercase tracking-wide underline decoration-2 underline-offset-4 hover:text-muted',
 };
 
