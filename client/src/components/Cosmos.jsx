@@ -97,7 +97,8 @@ const DISK_COLOURS = [
 ];
 // at = { x, y, r }: where to put it (fractions of the width and height; r is the hole's size as a
 // fraction of the height), for banners. count = how many particles.
-export function TimeHole({ progress, onHud, className = '', at = null, count: wanted = 0 }) {
+// speed (a ref): how fast time runs, 1 = normal (the sign-in page speeds it up while you type)
+export function TimeHole({ progress, onHud, className = '', at = null, count: wanted = 0, speed = null }) {
   const canvas = useRef(null);
   const size = useCanvasSize(canvas);
   const pointer = usePointer();
@@ -139,7 +140,7 @@ export function TimeHole({ progress, onHud, className = '', at = null, count: wa
 
     // time runs faster the deeper you fall (time dilation)
     const dist = 24 * (1 - p) ** 1.6 + 1.04; // in Schwarzschild radii
-    const dilation = 1 / Math.sqrt(1 - 1 / dist);
+    const dilation = (1 / Math.sqrt(1 - 1 / dist)) * (speed?.current || 1);
     W.time += dt * dilation;
     if (onHud && W.time - W.hudAt > 0.1) {
       W.hudAt = W.time;
@@ -541,4 +542,141 @@ export function WatchingEye({ className = '' }) {
       <path d="M20 130 Q300 -40 580 130 Q300 300 20 130 Z" fill="none" stroke="rgba(226,170,80,0.7)" strokeWidth="2" />
     </svg>
   );
+}
+
+/* ---------------------------------------------------------------------------------------------
+   The sun: the daytime twin of the black hole. A blazing yellow sun with flickering flares,
+   circled by the same tilted disk of streaking gold particles, leaning toward the pointer.
+   at = { x, y, r }: where to put it (fractions of the width and height; r is the sun's size as a
+   fraction of the height). Drawn for light backgrounds.
+   --------------------------------------------------------------------------------------------- */
+const SUN_COLOURS = [
+  [255, 236, 150], [255, 214, 90], [250, 188, 60], [240, 160, 40], [226, 132, 28], [205, 108, 22],
+];
+export function SunBurst({ at = { x: 0.5, y: 0.5, r: 0.2 }, count: wanted = 1600, className = '' }) {
+  const canvas = useRef(null);
+  const size = useCanvasSize(canvas);
+  const pointer = usePointer();
+  const world = useRef(null);
+  if (!world.current) {
+    const parts = [];
+    for (let i = 0; i < wanted; i += 1) {
+      const r = 1.45 + 3.0 * Math.random() ** 1.6;
+      parts.push({
+        r,
+        a: Math.random() * Math.PI * 2,
+        w: 0.8 / r ** 1.5,
+        bin: Math.min(SUN_COLOURS.length - 1, Math.floor(((r - 1.45) / 3.0) * SUN_COLOURS.length + Math.random() * 1.4)),
+        len: 0.6 + Math.random() * 1.6,
+      });
+    }
+    const flares = Array.from({ length: 46 }, (_, i) => ({ a: (i / 46) * Math.PI * 2 + Math.random() * 0.1, sp: 0.6 + Math.random() * 1.6, ph: Math.random() * 6.28, l: 0.25 + Math.random() * 0.5 }));
+    world.current = { parts, flares, time: 0 };
+  }
+  useFrames(canvas, (dt) => {
+    const c = canvas.current;
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    const { w, h, dpr } = size.current;
+    const W = world.current;
+    const pt = pointer.current;
+    pt.x += (pt.tx - pt.x) * 0.04;
+    pt.y += (pt.ty - pt.y) * 0.04;
+    W.time += dt * (reducedMotion() ? 0.05 : 1);
+    const t = W.time;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const cx = w * at.x + pt.x * 10;
+    const cy = h * at.y + pt.y * 6;
+    const R = h * at.r;
+    const tilt = 0.22 + pt.y * 0.05;
+    const spin = -0.14 + pt.x * 0.06;
+    const cosS = Math.cos(spin);
+    const sinS = Math.sin(spin);
+    for (const q of W.parts) q.a += q.w * dt * (reducedMotion() ? 0.05 : 1);
+    const place = (r, a) => {
+      const x = Math.cos(a) * r;
+      const y = Math.sin(a) * r * tilt;
+      return [cx + (x * cosS - y * sinS) * R, cy + (x * sinS + y * cosS) * R];
+    };
+    const pass = (pick, alpha) => {
+      ctx.lineCap = 'round';
+      ctx.lineWidth = Math.max(0.9, Math.min(2.2, R / 70));
+      for (let b = 0; b < SUN_COLOURS.length; b += 1) {
+        const [r0, g0, b0] = SUN_COLOURS[b];
+        ctx.strokeStyle = `rgba(${r0},${g0},${b0},${alpha})`;
+        ctx.beginPath();
+        for (const q of W.parts) {
+          if (q.bin !== b || !pick(q)) continue;
+          const [x1, y1] = place(q.r, q.a);
+          const [x2, y2] = place(q.r, q.a - q.len * 0.03 * (2 / q.r));
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+        }
+        ctx.stroke();
+      }
+    };
+
+    // a wide warm glow
+    const glow = ctx.createRadialGradient(cx, cy, R * 0.6, cx, cy, R * 4.2);
+    glow.addColorStop(0, 'rgba(255, 200, 80, 0.45)');
+    glow.addColorStop(0.4, 'rgba(255, 210, 120, 0.14)');
+    glow.addColorStop(1, 'rgba(255, 220, 150, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(cx - R * 4.2, cy - R * 4.2, R * 8.4, R * 8.4);
+
+    // the far half of the disk
+    pass((q) => Math.sin(q.a) < 0, 0.75);
+
+    // flares licking out of the surface
+    ctx.lineCap = 'round';
+    for (const f of W.flares) {
+      const a = f.a + t * 0.04;
+      const l = R * (1.05 + f.l * (0.6 + 0.4 * Math.sin(t * f.sp + f.ph)));
+      const g = ctx.createLinearGradient(cx + Math.cos(a) * R, cy + Math.sin(a) * R, cx + Math.cos(a) * l, cy + Math.sin(a) * l);
+      g.addColorStop(0, 'rgba(255, 170, 40, 0.75)');
+      g.addColorStop(1, 'rgba(255, 200, 80, 0)');
+      ctx.strokeStyle = g;
+      ctx.lineWidth = Math.max(1.5, R / 26);
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * R * 0.95, cy + Math.sin(a) * R * 0.95);
+      ctx.lineTo(cx + Math.cos(a) * l, cy + Math.sin(a) * l);
+      ctx.stroke();
+    }
+
+    // the sun itself, with a bright rim and drifting hot spots
+    ctx.save();
+    ctx.shadowColor = 'rgba(255, 160, 30, 0.9)';
+    ctx.shadowBlur = R * 0.6;
+    const disk = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.32, R * 0.05, cx, cy, R);
+    disk.addColorStop(0, '#fffdf2');
+    disk.addColorStop(0.3, '#fff1a8');
+    disk.addColorStop(0.72, '#ffc93c');
+    disk.addColorStop(1, '#f39a1e');
+    ctx.fillStyle = disk;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.clip();
+    for (let i = 0; i < 7; i += 1) {
+      const a = t * (0.12 + i * 0.02) + i * 0.9;
+      const d = R * (0.25 + (i % 3) * 0.2);
+      const x = cx + Math.cos(a) * d;
+      const y = cy + Math.sin(a) * d * 0.9;
+      const s = ctx.createRadialGradient(x, y, 0, x, y, R * 0.35);
+      s.addColorStop(0, `rgba(255, 255, 240, ${0.35 + 0.15 * Math.sin(t * 2 + i)})`);
+      s.addColorStop(1, 'rgba(255, 255, 240, 0)');
+      ctx.fillStyle = s;
+      ctx.fillRect(x - R * 0.35, y - R * 0.35, R * 0.7, R * 0.7);
+    }
+    ctx.restore();
+
+    // the near half of the disk, in front of the sun
+    pass((q) => Math.sin(q.a) >= 0, 0.9);
+  });
+  return <canvas ref={canvas} className={`block h-full w-full ${className}`} aria-hidden="true" />;
 }

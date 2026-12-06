@@ -65,6 +65,7 @@ const userSchema = new Schema({
     mode: { type: String, enum: ['night', 'day'], default: 'night' }, // dark or light (day)
     font: { type: String, enum: ['space', 'grunge', 'classic', 'elegant', 'modern'], default: 'space' }, // font style
     motion: { type: String, enum: ['full', 'calm'], default: 'full' }, // animations: full or calm
+    dayChrome: { type: String, enum: ['dark', 'light'], default: 'dark' }, // the menu by day: black or white
   },
 }, options);
 
