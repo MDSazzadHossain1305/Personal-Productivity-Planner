@@ -443,3 +443,57 @@
   .blur-words > span { opacity: 1; filter: none; transform: none; transition: none; }
   .fall-line::after, .snd-bars.on > span { animation: none; }
 }
+
+/* =====================================================================
+   Motion inside the planner (components/Motion.jsx), only with Animations: Full.
+   ===================================================================== */
+/* the sky: behind everything, never in the way */
+.app-sky { position: fixed; inset: 0; z-index: -1; width: 100vw; height: 100vh; pointer-events: none; }
+
+/* cards rise out of a blur as they come into view */
+.rv { opacity: 0; translate: 0 18px; filter: blur(6px); }
+.rv.rv-in {
+  opacity: 1; translate: 0 0; filter: none;
+  transition: opacity 0.7s ease var(--rv-delay, 0ms), translate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) var(--rv-delay, 0ms), filter 0.7s ease var(--rv-delay, 0ms);
+}
+
+/* a soft gold light inside the card under the pointer */
+:root.has-motion :is(.card, .panel).spot {
+  background-image: radial-gradient(420px circle at var(--spot-x) var(--spot-y), color-mix(in oklab, var(--color-brass) 11%, transparent), transparent 45%);
+}
+/* Dashboard tiles tilt toward the pointer and settle back */
+:root.has-motion main :is(.panel:has(> a:first-child), .tilt) { transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s, box-shadow 0.3s; transform-style: preserve-3d; }
+
+/* a ripple from where a button was pressed */
+.press-ripple {
+  position: absolute; z-index: -1; border-radius: 9999px; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in oklab, var(--color-brass) 45%, transparent) 0%, transparent 60%);
+  transform: scale(0); animation: press-ripple 0.65s ease-out forwards;
+}
+@keyframes press-ripple { to { transform: scale(1); opacity: 0; } }
+
+/* sparks when something is ticked off */
+.spark-burst { position: fixed; z-index: 10000; width: 0; height: 0; pointer-events: none; }
+.spark { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; background: var(--color-brass); box-shadow: 0 0 8px var(--color-brass); rotate: 45deg; animation: spark 0.85s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+.spark.alt { background: var(--color-paper); box-shadow: none; width: 5px; height: 5px; left: -2.5px; top: -2.5px; }
+@keyframes spark { 0% { transform: translate(0, 0) scale(1.2); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; } }
+.spark-ring { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 9999px; border: 2px solid var(--color-brass); animation: spark-ring 0.6s ease-out forwards; }
+@keyframes spark-ring { from { transform: scale(0.2); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+
+/* menu icons nudge on hover */
+:root.has-motion .chrome a svg { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+:root.has-motion .chrome a:hover svg { transform: scale(1.15) rotate(-6deg); }
+
+/* the focus ring breathes while the timer runs: gold for focus, green for a break */
+.focus-live { animation: breathe 4s ease-in-out infinite; }
+.focus-live.rest { --breath: var(--color-sage); animation-duration: 6s; }
+@keyframes breathe {
+  0%, 100% { filter: drop-shadow(0 0 0 transparent); }
+  50% { filter: drop-shadow(0 0 22px color-mix(in oklab, var(--breath, var(--color-brass)) 55%, transparent)); }
+}
+:root[data-motion="calm"] .focus-live { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rv { opacity: 1; translate: none; filter: none; }
+  .focus-live { animation: none; }
+}
