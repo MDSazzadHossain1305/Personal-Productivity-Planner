@@ -72,7 +72,9 @@ const weeksBetween = (from, to) => {
 //   reminders: [{ id, title, date, time }]
 //   notes:     [{ id, title, isPinned, created, updated }]  (not archived)
 //   awards:    { streaks, achievements } from achievements.js (buildMetrics and evaluate), unlockedAt as "YYYY-MM-DD"
+//   exists:    { events, focus, reminders }  true when the user has ever made one (the lists above cover only the period)
 // }
+// A feature appears on the Dashboard only once the user has made something in it: `has` says which.
 export function buildOverview(period, data, settings, today, now) {
   const r = rangeOf(period, today, settings?.weekStartsOn);
   const inRange = (d) => Boolean(d) && d >= r.from && d <= r.to;
@@ -153,8 +155,22 @@ export function buildOverview(period, data, settings, today, now) {
   const latest = unlocked.filter((a) => a.unlockedAt).sort((a, b) => (a.unlockedAt < b.unlockedAt ? 1 : -1))[0] || null;
   const streaks = data.awards?.streaks || { tasks: { current: 0, best: 0 }, focus: { current: 0, best: 0 }, habits: { current: 0, best: 0 } };
 
+  const has = {
+    tasks: data.tasks.length > 0,
+    events: Boolean(data.exists?.events) || data.events.length > 0,
+    goals: data.goals.length > 0,
+    habits: data.habits.length > 0,
+    focus: Boolean(data.exists?.focus) || data.focus.length > 0,
+    reminders: Boolean(data.exists?.reminders) || data.reminders.length > 0,
+    notes: data.notes.length > 0,
+    awards: unlocked.length > 0,
+  };
+  has.score = has.tasks || has.focus || has.habits; // the score is made of these three
+  has.anything = Object.values(has).some(Boolean);
+
   return {
     period: r.period,
+    has,
     date: today,
     range: { from: r.from, to: r.to, counted: r.counted, days: r.days, label: r.label },
     score: { score: score.score, tasks: score.tasks, focus: score.focus, habits: score.habits },

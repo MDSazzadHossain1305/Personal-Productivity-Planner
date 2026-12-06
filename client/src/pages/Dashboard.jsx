@@ -24,6 +24,17 @@ const ICONS = {
   awards: 'M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.2 13.9 7 22l5-3 5 3-1.2-8.1',
 };
 
+// every feature, in menu order; a card appears once the user has made something in it
+const FEATURES = [
+  { key: 'tasks', name: 'Tasks', to: '/tasks', first: 'Add a task', hint: 'What to do, and by when' },
+  { key: 'events', name: 'Calendar', icon: 'calendar', to: '/calendar', first: 'Add an event', hint: 'Classes, meetings and plans' },
+  { key: 'notes', name: 'Notes', to: '/notes', first: 'Write a note', hint: 'Thoughts and ideas, kept in order' },
+  { key: 'focus', name: 'Focus', to: '/focus', first: 'Start a focus session', hint: 'Work in timed blocks with breaks' },
+  { key: 'goals', name: 'Goals', to: '/goals', first: 'Set a goal', hint: 'Big aims, split into milestones' },
+  { key: 'habits', name: 'Habits', to: '/habits', first: 'Start a habit', hint: 'Something to do every day or week' },
+  { key: 'reminders', name: 'Reminders', to: '/reminders', first: 'Set a reminder', hint: 'A nudge at the right time' },
+];
+
 const greeting = () => {
   const h = new Date().getHours();
   if (h < 12) return 'Good morning';
@@ -170,8 +181,48 @@ export default function Dashboard() {
   );
 }
 
+function PeriodPicker({ period, choose }) {
+  return (
+    <div>
+      <label htmlFor="dash-period" className="label">Show</label>
+      <select id="dash-period" className="input w-44" value={period.id} onChange={(e) => choose(e.target.value)}>
+        {PERIODS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+      </select>
+    </div>
+  );
+}
+
+// a brand-new account: nothing to report yet, so show where to start
+function Welcome() {
+  return (
+    <section className="card">
+      <h2 className="heading text-40">Welcome to your dashboard</h2>
+      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
+        This page fills in as you use Kaajkormo. Add your first item to any feature and its status will appear here,
+        together with your productivity score for today, this week and this month.
+      </p>
+      <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {FEATURES.map((f) => (
+          <Link key={f.key} to={f.to} className="group flex items-start gap-3 border border-line p-4 transition-colors hover:border-paper">
+            <span className="mt-0.5 text-brass"><Icon d={ICONS[f.icon || f.key]} /></span>
+            <span>
+              <span className="block font-mono text-sm font-semibold uppercase tracking-wider text-paper group-hover:text-brass">{f.first}</span>
+              <span className="mt-1 block text-xs text-muted">{f.hint}</span>
+            </span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function Overview({ d, period, loading, choose }) {
-  const { score, previous, targets, tasks, events, goals, habits, focus, reminders, notes, awards } = d;
+  const { has, score, previous, targets, tasks, events, goals, habits, focus, reminders, notes, awards } = d;
+  if (!has.anything) return <Welcome />;
+  const notStarted = FEATURES.filter((f) => !has[f.key]);
+  // the Awards card is two columns wide when that fills the last row of three
+  const shown = ['tasks', 'events', 'goals', 'habits', 'focus', 'reminders', 'notes'].filter((k) => has[k]).length;
+  const awardsWide = shown % 3 === 1 ? 'xl:col-span-2' : '';
   const today = d.date;
   const word = period.word;
   const diff = score.score - previous.score;
@@ -187,7 +238,7 @@ function Overview({ d, period, loading, choose }) {
 
   return (
     <div className={`space-y-10 transition-opacity ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
-      {/* ---------- productivity score ---------- */}
+      {/* ---------- productivity score: shown once the user has made anything ---------- */}
       <section className="card">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
           <div>
@@ -197,12 +248,7 @@ function Overview({ d, period, loading, choose }) {
               {period.id !== 'today' && ` / scored on ${d.range.days} ${d.range.days === 1 ? 'day' : 'days'} so far`}
             </p>
           </div>
-          <div>
-            <label htmlFor="dash-period" className="label">Show</label>
-            <select id="dash-period" className="input w-44" value={period.id} onChange={(e) => choose(e.target.value)}>
-              {PERIODS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-            </select>
-          </div>
+          <PeriodPicker period={period} choose={choose} />
         </div>
 
         <div className="mt-5 grid items-center gap-8 md:grid-cols-[auto_1fr]">
@@ -228,6 +274,11 @@ function Overview({ d, period, loading, choose }) {
               Measured against your daily goals ({targets.tasks / d.range.days} tasks and {targets.focus / d.range.days} focus minutes a day), which you can change in <Link to="/settings" className="link">Settings</Link>.
               For the full history, open <Link to="/analytics" className="link">Analytics</Link>.
             </p>
+            {!has.score && (
+              <p className="border border-line px-3 py-2 text-xs text-muted">
+                The score counts finished tasks, focus minutes and daily habits. <Link to="/tasks" className="link">Add a task</Link>, <Link to="/focus" className="link">start a focus session</Link> or <Link to="/habits" className="link">start a habit</Link> to begin.
+              </p>
+            )}
           </div>
         </div>
       </section>
@@ -240,7 +291,7 @@ function Overview({ d, period, loading, choose }) {
         </div>
 
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          <Card icon={ICONS.tasks} title="Tasks" to="/tasks" linkText="Open tasks"
+          {has.tasks && <Card icon={ICONS.tasks} title="Tasks" to="/tasks" linkText="Open tasks"
             chip={tasks.overdue > 0 ? <Chip tone="warn">{tasks.overdue} overdue</Chip> : tasks.completed >= targets.tasks ? <Chip tone="good">Goal reached</Chip> : <Chip>{tasks.due} due</Chip>}
             value={tasks.completed} valueLabel={`done ${word}, of ${targets.tasks}`} bar={pct(tasks.completed, targets.tasks)}
             meta={`${tasks.due} still due ${word} / ${tasks.overdue} overdue / ${tasks.open} open in total`}>
@@ -251,9 +302,9 @@ function Overview({ d, period, loading, choose }) {
                 title={t.title} titleClass={t.status === 'completed' ? 'text-faint line-through' : 'text-paper'} side={t.priority} />
             ))} />
             {tasks.more > 0 && <p className="mt-2 text-xs text-faint">and {tasks.more} more</p>}
-          </Card>
+          </Card>}
 
-          <Card icon={ICONS.calendar} title="Calendar" to="/calendar" linkText="Open calendar"
+          {has.events && <Card icon={ICONS.calendar} title="Calendar" to="/calendar" linkText="Open calendar"
             chip={events.upcoming.length ? <Chip tone="good">{events.upcoming.length} to come</Chip> : <Chip>{events.total ? 'All done' : 'Free'}</Chip>}
             value={events.total} valueLabel={`${events.total === 1 ? 'event' : 'events'} ${word}`}
             meta={`${events.done} finished / ${events.total - events.done} still to come`}>
@@ -261,9 +312,9 @@ function Overview({ d, period, loading, choose }) {
               <Row key={e.id} tag={when(e.date, today)} title={e.title} side={e.endTime ? `${e.startTime}-${e.endTime}` : e.startTime} />
             ))} />
             {events.next && <p className="mt-2 text-xs text-faint">Next after that: {events.next.title}, {when(events.next.date, today)} at {events.next.startTime}</p>}
-          </Card>
+          </Card>}
 
-          <Card icon={ICONS.goals} title="Goals" to="/goals" linkText="Open goals"
+          {has.goals && <Card icon={ICONS.goals} title="Goals" to="/goals" linkText="Open goals"
             chip={goals.overdue > 0 ? <Chip tone="warn">{goals.overdue} past target</Chip> : goals.completed > 0 ? <Chip tone="good">{goals.completed} reached</Chip> : <Chip>{goals.active} active</Chip>}
             value={goals.active} valueLabel={goals.active === 1 ? 'active goal' : 'active goals'}
             meta={`${goals.milestonesTicked} ${goals.milestonesTicked === 1 ? 'milestone' : 'milestones'} ticked ${word} / ${goals.completed} reached / ${goals.dueInPeriod} with a target date ${word}`}>
@@ -281,9 +332,9 @@ function Overview({ d, period, loading, choose }) {
                 ))}
               </ul>
             )}
-          </Card>
+          </Card>}
 
-          <Card icon={ICONS.habits} title="Habits" to="/habits" linkText="Open habits"
+          {has.habits && <Card icon={ICONS.habits} title="Habits" to="/habits" linkText="Open habits"
             chip={habits.total === 0 ? <Chip>None yet</Chip> : habits.due > 0 && habits.done >= habits.due ? <Chip tone="good">All done</Chip> : <Chip>{habits.due - habits.done} {period.id === 'today' ? 'open' : 'missed so far'}</Chip>}
             value={habits.total ? `${habits.done}/${habits.due}` : 0} valueLabel={`check-ins ${word}`} bar={habits.total ? pct(habits.done, habits.due) : undefined}
             meta={habits.total ? `${habits.doneNow} of ${habits.total} ${habits.total === 1 ? 'habit' : 'habits'} done for now (today, or this week for weekly ones)` : null}>
@@ -293,32 +344,32 @@ function Overview({ d, period, loading, choose }) {
                 tagClass={(period.id === 'today' ? h.doneNow : h.done >= h.due && h.due > 0) ? 'text-sage' : 'text-muted'}
                 title={h.name} side={h.frequency} />
             ))} />
-          </Card>
+          </Card>}
 
-          <Card icon={ICONS.focus} title="Focus" to="/focus" linkText={focus.minutes ? 'Open focus timer' : 'Start a focus session'}
+          {has.focus && <Card icon={ICONS.focus} title="Focus" to="/focus" linkText={focus.minutes ? 'Open focus timer' : 'Start a focus session'}
             chip={focus.minutes >= focus.target ? <Chip tone="good">Goal reached</Chip> : <Chip>{focus.target - focus.minutes} min to go</Chip>}
             value={focus.minutes} valueLabel={`minutes ${word}, of ${focus.target}`} bar={pct(focus.minutes, focus.target)}
-            meta={`${focus.sessions} ${focus.sessions === 1 ? 'session' : 'sessions'} finished / ${focus.stopped} stopped early`} />
+            meta={`${focus.sessions} ${focus.sessions === 1 ? 'session' : 'sessions'} finished / ${focus.stopped} stopped early`} />}
 
-          <Card icon={ICONS.reminders} title="Reminders" to="/reminders" linkText="Open reminders"
+          {has.reminders && <Card icon={ICONS.reminders} title="Reminders" to="/reminders" linkText="Open reminders"
             chip={reminders.upcoming.length ? <Chip tone="good">{reminders.upcoming.length} to come</Chip> : <Chip>{reminders.total ? 'All gone off' : 'None'}</Chip>}
             value={reminders.total} valueLabel={`${reminders.total === 1 ? 'reminder' : 'reminders'} ${word}`}
             meta={`${reminders.done} already gone off / ${reminders.total - reminders.done} still to come`}>
             <List empty={`No more reminders ${word}.`} items={reminders.upcoming.map((x) => (
               <Row key={x.id} tag={when(x.date, today)} title={x.title} side={x.time} />
             ))} />
-          </Card>
+          </Card>}
 
-          <Card icon={ICONS.notes} title="Notes" to="/notes" linkText="Open notes"
+          {has.notes && <Card icon={ICONS.notes} title="Notes" to="/notes" linkText="Open notes"
             chip={notes.added ? <Chip tone="good">{notes.added} new</Chip> : <Chip>{notes.pinned} pinned</Chip>}
             value={notes.total} valueLabel={notes.total === 1 ? 'note' : 'notes'}
             meta={`${notes.pinned} pinned / ${notes.added} added ${word}`}>
             <List empty="No notes yet." items={notes.latest.map((n) => (
               <Row key={n.id} tag={n.pinned ? 'Pinned' : 'Latest'} tagClass={n.pinned ? 'text-brass' : 'text-muted'} title={n.title} />
             ))} />
-          </Card>
+          </Card>}
 
-          <Card icon={ICONS.awards} title="Awards and streaks" to="/achievements" linkText="Open awards" className="xl:col-span-2"
+          {has.awards && <Card icon={ICONS.awards} title="Awards and streaks" to="/achievements" linkText="Open awards" className={awardsWide}
             chip={awards.inPeriod ? <Chip tone="good">{awards.inPeriod} new {word}</Chip> : <Chip>{awards.unlocked} of {awards.total}</Chip>}
             value={awards.unlocked} valueLabel={`awards unlocked, of ${awards.total}`} bar={pct(awards.unlocked, awards.total)}
             meta={awards.latest ? `Latest: ${awards.latest.title}, ${when(awards.latest.date, today)}` : 'No awards yet: finish a task, a focus session or a habit to unlock your first.'}>
@@ -340,8 +391,19 @@ function Overview({ d, period, loading, choose }) {
                 <Bar value={pct(awards.next.progress, awards.next.target)} />
               </div>
             )}
-          </Card>
+          </Card>}
         </div>
+
+        {notStarted.length > 0 && (
+          <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-4 text-sm">
+            <span className="mr-1 text-muted">Not started yet:</span>
+            {notStarted.map((f) => (
+              <Link key={f.key} to={f.to} className="inline-flex items-center gap-2 border border-line px-3 py-1.5 text-paper transition-colors hover:border-paper hover:text-brass">
+                <Icon d={ICONS[f.icon || f.key]} className="h-4 w-4" /> {f.first}
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

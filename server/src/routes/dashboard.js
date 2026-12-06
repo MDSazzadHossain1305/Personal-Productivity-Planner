@@ -20,7 +20,7 @@ router.get('/', async (req, res) => {
   const period = PERIODS.includes(req.query.period) ? req.query.period : 'today';
   const r = rangeOf(period, today, settings?.weekStartsOn);
 
-  const [tasks, events, goals, habits, focus, reminders, notes, allFocus, allHabits, goalsCompleted, saved] = await Promise.all([
+  const [tasks, events, goals, habits, focus, reminders, notes, allFocus, allHabits, goalsCompleted, saved, anyEvent, anyFocus, anyReminder] = await Promise.all([
     Task.find({ userId }).select('title priority status deadline completedAt'),
     Event.find({ userId, date: { $gte: r.from } }).sort({ date: 1, startTime: 1 }).limit(200).select('title date startTime endTime'),
     Goal.find({ userId, archived: false }).select('title status targetDate completedAt milestones'),
@@ -33,6 +33,10 @@ router.get('/', async (req, res) => {
     Habit.find({ userId }).select('completions'),
     Goal.countDocuments({ userId, status: 'completed' }),
     Achievement.find({ userId }).select('key unlockedAt'),
+    // has the user ever made one? (a feature shows on the Dashboard only after its first item)
+    Event.exists({ userId }),
+    FocusSession.exists({ userId }),
+    Reminder.exists({ userId }),
   ]);
 
   const day = (d) => (d ? iso(d) : null);
@@ -63,6 +67,7 @@ router.get('/', async (req, res) => {
   const achievements = evaluate(metrics, Object.fromEntries(saved.map((a) => [a.key, a.unlockedAt])))
     .map((a) => ({ ...a, unlockedAt: a.unlockedAt ? iso(new Date(a.unlockedAt)) : null }));
   data.awards = { streaks, achievements };
+  data.exists = { events: Boolean(anyEvent), focus: Boolean(anyFocus), reminders: Boolean(anyReminder) };
 
   res.json(buildOverview(period, data, settings, today, nowHHMM()));
 });
