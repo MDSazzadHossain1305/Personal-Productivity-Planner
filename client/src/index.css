@@ -589,3 +589,156 @@
   :root.has-motion main svg circle[stroke-dasharray], :root.has-motion .chrome a[aria-current="page"] > span:first-child { animation: none; }
   :root.has-motion main .h-full[style*="width"]::after { display: none; }
 }
+
+/* =====================================================================
+   Cinematic entrances (components/Transitions.jsx): page changes in six styles, the login intro
+   and the opening of the website. They play over everything, in black and gold, by day and night.
+   ===================================================================== */
+@property --hole { syntax: "<length>"; inherits: false; initial-value: 0px; }
+:root { --pt-gold: var(--accent-night, var(--color-brass)); }
+
+.pt { position: fixed; inset: 0; z-index: 9000; pointer-events: auto; }
+.pt.is-reveal { pointer-events: none; }
+.pt-title { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; pointer-events: none; color: #ededed; text-align: center; }
+.pt-kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.4em; text-transform: uppercase; color: var(--pt-gold); }
+.pt-name { font-family: var(--font-grunge); font-size: clamp(56px, 11vw, 168px); line-height: 0.9; letter-spacing: -0.045em; font-weight: 500; color: #ededed; }
+:root:not([data-font]) .pt-name, :root[data-font="grunge"] .pt-name { text-transform: uppercase; letter-spacing: 0; font-weight: 400; }
+.pt-line { width: 140px; height: 1px; background: linear-gradient(90deg, transparent, var(--pt-gold), transparent); }
+.pt.is-cover .pt-title > * { animation: pt-title-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.pt.is-cover .pt-kicker { animation-delay: 0.16s; }
+.pt.is-cover .pt-name { animation-delay: 0.22s; }
+.pt.is-cover .pt-line { animation-delay: 0.32s; }
+.pt.is-reveal .pt-title { animation: pt-title-out 0.3s ease-in forwards; }
+@keyframes pt-title-in { from { opacity: 0; filter: blur(14px); transform: scale(0.92) translateY(12px); } }
+@keyframes pt-title-out { to { opacity: 0; filter: blur(12px); transform: scale(1.08); } }
+
+/* 1. iris: a circle opens from where you clicked, ringed in gold, and opens again onto the page */
+.pt-iris .pt-fill { position: absolute; inset: 0; background: radial-gradient(circle at var(--x) var(--y), #17130c 0%, #000 55%); }
+.pt-iris.is-cover .pt-fill { animation: iris-in 0.52s cubic-bezier(0.7, 0, 0.25, 1) both; }
+@keyframes iris-in { from { clip-path: circle(0px at var(--x) var(--y)); } to { clip-path: circle(150vmax at var(--x) var(--y)); } }
+.pt-ring {
+  position: absolute; left: var(--x); top: var(--y); width: 0; height: 0; border-radius: 50%; transform: translate(-50%, -50%); opacity: 0; pointer-events: none;
+  box-shadow: 0 0 0 2px var(--pt-gold), 0 0 40px 8px color-mix(in oklab, var(--pt-gold) 50%, transparent);
+}
+.pt-iris.is-cover .pt-ring { animation: ring-out 0.52s cubic-bezier(0.7, 0, 0.25, 1) both; }
+.pt-iris.is-reveal .pt-fill {
+  -webkit-mask-image: radial-gradient(circle at var(--x) var(--y), transparent var(--hole), #000 calc(var(--hole) + 1px));
+  mask-image: radial-gradient(circle at var(--x) var(--y), transparent var(--hole), #000 calc(var(--hole) + 1px));
+  animation: hole-open 0.8s cubic-bezier(0.7, 0, 0.25, 1) forwards;
+}
+.pt-iris.is-reveal .pt-ring { animation: ring-out 0.8s cubic-bezier(0.7, 0, 0.25, 1) both; }
+@keyframes ring-out { from { width: 0; height: 0; opacity: 1; } to { width: 300vmax; height: 300vmax; opacity: 1; } }
+@keyframes hole-open { from { --hole: 0px; } to { --hole: 150vmax; } }
+
+/* 2. blinds: nine panels drop in one after another, then lift away */
+.pt-slats { position: absolute; inset: 0; display: flex; }
+.pt-slats span { flex: 1; background: #000; transform: scaleY(0); transform-origin: bottom; border-right: 1px solid color-mix(in oklab, var(--pt-gold) 22%, transparent); }
+.pt-slats span:nth-child(even) { background: #080706; }
+.pt-blinds.is-cover .pt-slats span { animation: slat-in 0.36s cubic-bezier(0.7, 0, 0.25, 1) calc(var(--i) * 24ms) forwards; }
+.pt-blinds.is-covered .pt-slats span { transform: none; }
+.pt-blinds.is-reveal .pt-slats span { transform: none; transform-origin: top; animation: slat-out 0.42s cubic-bezier(0.7, 0, 0.25, 1) calc(var(--i) * 28ms) forwards; }
+@keyframes slat-in { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes slat-out { from { transform: none; } to { transform: scaleY(0); } }
+
+/* 3. warp: hyperspace streaks, a flash of gold light, and the page zooms in out of the blur */
+.pt-warp .pt-fill { position: absolute; inset: 0; background: #000; }
+.pt-warp.is-cover .pt-fill { animation: pt-fade-in 0.22s ease both; }
+.pt-flash { position: absolute; inset: 0; opacity: 0; mix-blend-mode: screen; background: radial-gradient(circle at 50% 50%, rgba(255, 244, 214, 0.95), rgba(240, 190, 100, 0.45) 30%, transparent 70%); }
+.pt-warp.is-cover .pt-flash { animation: pt-flash 0.56s ease-in forwards; }
+.pt-warp.is-covered .pt-flash { animation: pt-flash-down 0.4s ease-out forwards; }
+.pt-warp.is-reveal .pt-fill { animation: pt-fade-out 0.65s ease forwards; }
+@keyframes pt-flash { 0%, 50% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes pt-flash-down { from { opacity: 1; } to { opacity: 0.06; } }
+@keyframes pt-fade-in { from { opacity: 0; } }
+@keyframes pt-fade-out { to { opacity: 0; } }
+.pt-warp-in main { animation: pt-warp-in 0.75s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes pt-warp-in { from { transform: scale(1.08); filter: blur(10px); opacity: 0.3; } }
+
+/* 4. tiles: forty squares spin in at random, then spin away */
+.pt-grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(5, 1fr); }
+.pt-grid span { background: #000; transform: scale(0); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--pt-gold) 18%, transparent); }
+.pt-tiles.is-cover .pt-grid span { animation: tile-in 0.3s cubic-bezier(0.7, 0, 0.25, 1) var(--d) forwards; }
+.pt-tiles.is-covered .pt-grid span { transform: none; }
+.pt-tiles.is-reveal .pt-grid span { transform: none; animation: tile-out 0.36s cubic-bezier(0.7, 0, 0.25, 1) var(--o) forwards; }
+@keyframes tile-in { from { transform: scale(0) rotate(45deg); } to { transform: none; } }
+@keyframes tile-out { from { transform: none; opacity: 1; } to { transform: scale(0) rotate(-45deg); opacity: 0; } }
+
+/* 5. curtain: a black panel with a gold edge sweeps across, carrying the page name */
+.pt-panel {
+  position: absolute; inset: 0; transform: translateX(105%);
+  background: linear-gradient(115deg, #000 0%, #0b0a08 60%, #17120a 100%);
+  box-shadow: -2px 0 0 var(--pt-gold), 2px 0 0 var(--pt-gold), -40px 0 90px -20px color-mix(in oklab, var(--pt-gold) 55%, transparent);
+}
+.pt-curtain.is-cover .pt-panel { animation: curtain-in 0.52s cubic-bezier(0.7, 0, 0.25, 1) forwards; }
+.pt-curtain.is-covered .pt-panel { transform: none; }
+.pt-curtain.is-reveal .pt-panel { transform: none; animation: curtain-out 0.7s cubic-bezier(0.7, 0, 0.25, 1) forwards; }
+.pt-curtain.is-reveal .pt-title { animation: none; }
+@keyframes curtain-in { from { transform: translateX(105%); } to { transform: none; } }
+@keyframes curtain-out { from { transform: none; } to { transform: translateX(-105%); } }
+
+/* 6. glitch: bars of signal jump in from both sides with colour fringes, and the name flickers */
+.pt-bars { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.pt-bars span { position: relative; flex: 1; background: #000; transform: translateX(calc(var(--dir) * 110%)); }
+.pt-bars span::before, .pt-bars span::after { content: ""; position: absolute; top: 0; bottom: 0; width: 3px; }
+.pt-bars span::before { left: 0; background: rgba(255, 0, 90, 0.85); box-shadow: 0 0 12px rgba(255, 0, 90, 0.8); }
+.pt-bars span::after { right: 0; background: rgba(0, 220, 255, 0.85); box-shadow: 0 0 12px rgba(0, 220, 255, 0.8); }
+.pt-bars span:nth-child(3n) { background: #0a0908; border-top: 1px solid color-mix(in oklab, var(--pt-gold) 30%, transparent); }
+.pt-glitch.is-cover .pt-bars span { animation: bar-in 0.26s steps(6, end) calc(var(--i) * 14ms) forwards; }
+.pt-glitch.is-covered .pt-bars span { transform: none; }
+.pt-glitch.is-reveal .pt-bars span { transform: none; animation: bar-out 0.3s steps(5, end) calc(var(--i) * 16ms) forwards; }
+@keyframes bar-in { from { transform: translateX(calc(var(--dir) * 110%)); } to { transform: none; } }
+@keyframes bar-out { from { transform: none; } to { transform: translateX(calc(var(--dir) * -110%)); } }
+.pt-glitch .pt-name { animation: glitch-text 0.32s steps(2, end) infinite !important; }
+@keyframes glitch-text {
+  0% { text-shadow: 3px 0 rgba(255, 0, 90, 0.75), -3px 0 rgba(0, 220, 255, 0.75); transform: none; }
+  50% { text-shadow: -4px 0 rgba(255, 0, 90, 0.75), 4px 0 rgba(0, 220, 255, 0.75); transform: translate(2px, -1px) skewX(-5deg); }
+  100% { text-shadow: 2px 0 rgba(255, 0, 90, 0.75), -2px 0 rgba(0, 220, 255, 0.75); transform: translate(-1px, 1px); }
+}
+
+/* ---- the login intro: hyperspace, the black hole with the K clock, "Welcome back", then the hole opens ---- */
+.intro { position: fixed; inset: 0; z-index: 9500; }
+.intro.opening { pointer-events: none; }
+.intro-sheet { position: absolute; inset: 0; overflow: hidden; background: #000; }
+.intro.opening .intro-sheet {
+  -webkit-mask-image: radial-gradient(circle at 50% 42%, transparent var(--hole), #000 calc(var(--hole) + 1px));
+  mask-image: radial-gradient(circle at 50% 42%, transparent var(--hole), #000 calc(var(--hole) + 1px));
+  animation: hole-open 1s cubic-bezier(0.7, 0, 0.25, 1) forwards;
+}
+.intro-ring {
+  position: absolute; left: 50%; top: 42%; width: 0; height: 0; border-radius: 50%; transform: translate(-50%, -50%); opacity: 0; pointer-events: none;
+  box-shadow: 0 0 0 2px var(--pt-gold), 0 0 60px 12px color-mix(in oklab, var(--pt-gold) 50%, transparent);
+}
+.intro.opening .intro-ring { animation: ring-out 1s cubic-bezier(0.7, 0, 0.25, 1) both; }
+.intro-warp { position: absolute; inset: 0; animation: intro-warp-out 2.1s ease forwards; }
+@keyframes intro-warp-out { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
+.intro-hole { position: absolute; inset: 0; opacity: 0; animation: intro-hole-in 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.95s forwards; }
+@keyframes intro-hole-in { from { opacity: 0; transform: scale(0.35); filter: blur(12px); } to { opacity: 1; transform: none; filter: none; } }
+.intro-mark { position: absolute; left: 50%; top: 42%; width: min(9vh, 84px); height: min(9vh, 84px); transform: translate(-50%, -50%) scale(0); animation: intro-mark-in 0.8s cubic-bezier(0.2, 1.4, 0.3, 1) 1.5s forwards; filter: drop-shadow(0 0 18px color-mix(in oklab, var(--pt-gold) 50%, transparent)); }
+@keyframes intro-mark-in { from { transform: translate(-50%, -50%) scale(0) rotate(-120deg); } to { transform: translate(-50%, -50%) scale(1) rotate(0); } }
+.intro-text { position: absolute; inset-inline: 0; top: 63%; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 0 24px; text-align: center; transition: opacity 0.3s; }
+.intro.opening .intro-text, .intro.opening .intro-skip { opacity: 0; animation: none; }
+.intro-kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.4em; text-transform: uppercase; color: var(--pt-gold); opacity: 0; animation: fade-up 0.6s ease 1.3s forwards; }
+.intro-hello { font-family: var(--font-grunge); font-size: clamp(40px, 6.5vw, 96px); line-height: 1; letter-spacing: -0.045em; font-weight: 500; color: #ededed; }
+:root:not([data-font]) .intro-hello, :root[data-font="grunge"] .intro-hello { text-transform: uppercase; letter-spacing: 0; }
+.intro-sub { color: #8a8a8a; font-size: 15px; opacity: 0; animation: fade-up 0.6s ease 2.4s forwards; }
+.intro-skip { position: absolute; right: 28px; bottom: 24px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase; color: #6b6b6b; opacity: 0; animation: fade-up 0.5s ease 0.8s forwards; }
+@keyframes fade-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* ---- the opening of the website: 000 to 100, the K clock, then the screen splits open ---- */
+.site-intro { position: fixed; inset: 0; z-index: 9600; }
+.site-intro.split { pointer-events: none; }
+.si-half { position: absolute; inset-inline: 0; height: 50.5%; background: #000; transition: transform 0.95s cubic-bezier(0.7, 0, 0.25, 1); }
+.si-top { top: 0; box-shadow: 0 1px 0 color-mix(in oklab, var(--pt-gold) 70%, transparent); }
+.si-bottom { bottom: 0; }
+.site-intro.split .si-top { transform: translateY(-100%); }
+.site-intro.split .si-bottom { transform: translateY(100%); }
+.si-content { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; transition: opacity 0.35s, filter 0.35s, transform 0.5s; }
+.site-intro.split .si-content { opacity: 0; filter: blur(10px); transform: scale(1.05); }
+.si-mark { width: 92px; height: 92px; animation: si-mark-in 0.9s cubic-bezier(0.2, 1.4, 0.3, 1) both; filter: drop-shadow(0 0 22px color-mix(in oklab, var(--pt-gold) 45%, transparent)); }
+@keyframes si-mark-in { from { opacity: 0; transform: scale(0) rotate(-120deg); } }
+.si-word { display: flex; gap: 0.55em; font-family: var(--font-mono); font-size: 15px; font-weight: 600; color: #ededed; }
+.si-word span { opacity: 0; animation: fade-up 0.5s ease calc(0.3s + var(--i) * 60ms) forwards; }
+.si-kicker { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.4em; text-transform: uppercase; color: var(--pt-gold); opacity: 0; animation: fade-up 0.5s ease 0.9s forwards; }
+.si-count { position: absolute; left: 28px; bottom: 16px; font-family: var(--font-grunge); font-size: clamp(64px, 13vw, 190px); line-height: 1; letter-spacing: -0.05em; font-weight: 500; color: #ededed; font-variant-numeric: tabular-nums; }
+.si-bar { position: absolute; inset-inline: 0; bottom: 0; height: 2px; background: rgba(255, 255, 255, 0.08); }
+.si-bar span { display: block; height: 100%; background: var(--pt-gold); transform-origin: left; }
