@@ -4,6 +4,7 @@ import Logo from './Logo';
 import Cursor from './Cursor';
 import { TimeHole } from './Cosmos';
 import { usePublicLook } from '../lib/look';
+import { LiveToday, TipTicker } from './Tips';
 
 // Log in and Register: the gold black hole fills the whole page behind a glass sign-in box.
 // It is alive: it leans toward the pointer, time spins faster while you type, focusing a field
@@ -63,11 +64,11 @@ export default function AuthLayout({ title, subtitle, children }) {
               <h1 className="title-anim heading mt-4 text-64 md:text-96 lg:text-[7rem]">{title}</h1>
               <p className="mt-4 max-w-md text-muted">{subtitle}</p>
             </div>
-            <ul className="hidden grid-cols-2 gap-x-6 gap-y-3 font-mono text-[12px] text-paper/85 sm:grid">
-              {['Tasks, calendar and notes', 'Focus timer with music', 'Goals and habits', 'Reminders and analytics'].map((f) => (
-                <li key={f} className="flex items-center gap-2.5"><span className="size-1.5 rotate-45 bg-brass" aria-hidden="true" />{f}</li>
-              ))}
-            </ul>
+            {/* something useful instead of a feature list: the time, and a tip for the day ahead */}
+            <div className="hidden flex-col gap-4 sm:flex">
+              <LiveToday />
+              <TipTicker className="max-w-md" />
+            </div>
           </div>
           <div className="flex flex-col justify-center bg-black/30 p-7 backdrop-blur-[6px] md:p-12">
             {children}

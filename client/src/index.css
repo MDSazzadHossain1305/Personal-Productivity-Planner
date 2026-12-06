@@ -933,3 +933,9 @@
 .pt-sunrise.is-cover .pt-kicker, .pt-tiles.is-cover .pt-kicker { animation-delay: 0.38s; }
 .pt-sunrise.is-cover .pt-name, .pt-tiles.is-cover .pt-name { animation-delay: 0.44s; }
 .pt-sunrise.is-cover .pt-line, .pt-tiles.is-cover .pt-line { animation-delay: 0.52s; }
+
+/* the rotating productivity tip */
+.tip-ticker { display: flex; align-items: baseline; gap: 0.75rem; min-height: 3.2em; font-size: 0.95rem; line-height: 1.55; color: color-mix(in oklab, var(--color-paper) 88%, transparent); }
+.tip-label { flex-shrink: 0; border: 1px solid color-mix(in oklab, var(--color-brass) 60%, transparent); border-radius: 9999px; padding: 0.05rem 0.6rem; font: 600 10px/1.8 var(--font-mono); letter-spacing: 0.25em; text-transform: uppercase; color: var(--color-brass); }
+.tip-text { opacity: 0; filter: blur(6px); transform: translateY(4px); transition: opacity 0.45s ease, filter 0.45s ease, transform 0.45s ease; }
+.tip-text.in { opacity: 1; filter: none; transform: none; }
