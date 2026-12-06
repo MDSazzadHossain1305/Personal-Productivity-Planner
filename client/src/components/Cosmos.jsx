@@ -680,3 +680,139 @@ export function SunBurst({ at = { x: 0.5, y: 0.5, r: 0.2 }, count: wanted = 1600
   });
   return <canvas ref={canvas} className={`block h-full w-full ${className}`} aria-hidden="true" />;
 }
+
+/* ---------------------------------------------------------------------------------------------
+   Focus aura: the background of the focus timer card. Soft light drifting behind the timer,
+   fine rings rippling out from the timer ring (once a second while it runs), dust orbiting it,
+   and a faint sweep that follows the progress. Gold for focus, green for a break.
+   centerRef: the timer ring, whose middle the rings come from.
+   --------------------------------------------------------------------------------------------- */
+const hexish = (css, fallback) => css || fallback;
+export function FocusAura({ centerRef, running = false, rest = false, progress = 0, className = '' }) {
+  const canvas = useRef(null);
+  const size = useCanvasSize(canvas);
+  const st = useRef(null);
+  const live = useRef({ running, rest, progress });
+  live.current = { running, rest, progress };
+  if (!st.current) {
+    st.current = {
+      rings: [],
+      next: 0,
+      dust: Array.from({ length: 46 }, () => ({ r: 150 + Math.random() * 190, a: Math.random() * Math.PI * 2, v: (0.04 + Math.random() * 0.12) * (Math.random() < 0.5 ? 1 : -1), s: 0.8 + Math.random() * 1.8, ph: Math.random() * 6.28 })),
+      blobs: Array.from({ length: 3 }, (_, i) => ({ ph: i * 2.1, sp: 0.05 + i * 0.02 })),
+      lastSec: -1,
+    };
+  }
+  useFrames(canvas, (dt, time) => {
+    const c = canvas.current;
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    const { w, h, dpr } = size.current;
+    const S = st.current;
+    const L = live.current;
+    const calm = reducedMotion();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const box = c.getBoundingClientRect();
+    const ring = centerRef?.current?.getBoundingClientRect();
+    const cx = ring ? ring.left + ring.width / 2 - box.left : w / 2;
+    const cy = ring ? ring.top + ring.height / 2 - box.top : h * 0.4;
+    const root = getComputedStyle(document.documentElement);
+    const tone = L.rest ? hexish(root.getPropertyValue('--color-sage').trim(), '#7c9') : hexish(root.getPropertyValue('--color-brass').trim(), '#d9a443');
+    const day = document.documentElement.dataset.mode === 'day';
+    const mix = (a) => `color-mix(in oklab, ${tone} ${Math.round(a * 100)}%, transparent)`;
+
+    // drifting light
+    for (const [i, b] of S.blobs.entries()) {
+      const x = cx + Math.cos(time * b.sp + b.ph) * w * 0.28;
+      const y = cy + Math.sin(time * b.sp * 1.3 + b.ph) * h * 0.22;
+      const r = Math.max(w, h) * (0.32 + i * 0.06);
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, mix(day ? 0.16 : 0.12));
+      g.addColorStop(1, mix(0));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // a ring every second while running, every 2.4 seconds while idle
+    if (!calm) {
+      const sec = Math.floor(Date.now() / 1000);
+      if (L.running ? sec !== S.lastSec : time > S.next) {
+        S.lastSec = sec;
+        S.next = time + 2.4;
+        S.rings.push({ r: 132, a: L.running ? 0.55 : 0.32 });
+      }
+    }
+    ctx.lineWidth = 1;
+    S.rings = S.rings.filter((q) => {
+      q.r += dt * (L.running ? 90 : 55);
+      q.a -= dt * (L.running ? 0.22 : 0.12);
+      if (q.a <= 0) return false;
+      ctx.strokeStyle = mix(q.a);
+      ctx.beginPath();
+      ctx.arc(cx, cy, q.r, 0, Math.PI * 2);
+      ctx.stroke();
+      return true;
+    });
+
+    // orbiting dust
+    ctx.fillStyle = tone;
+    for (const d of S.dust) {
+      d.a += d.v * dt * (L.running ? 2.2 : 1) * (calm ? 0.1 : 1);
+      ctx.globalAlpha = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(time * 1.5 + d.ph));
+      ctx.fillRect(cx + Math.cos(d.a) * d.r, cy + Math.sin(d.a) * d.r * 0.92, d.s, d.s);
+    }
+    ctx.globalAlpha = 1;
+
+    // a faint sweep following the progress
+    if (L.running && L.progress > 0) {
+      const end = -Math.PI / 2 + L.progress * Math.PI * 2;
+      const g = ctx.createConicGradient ? ctx.createConicGradient(end - 0.9, cx, cy) : null;
+      if (g) {
+        g.addColorStop(0, mix(0));
+        g.addColorStop(0.143, mix(day ? 0.22 : 0.18));
+        g.addColorStop(0.144, mix(0));
+        g.addColorStop(1, mix(0));
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cx, cy, Math.max(w, h), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  });
+  return <canvas ref={canvas} className={`pointer-events-none absolute inset-0 -z-10 h-full w-full ${className}`} aria-hidden="true" />;
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Silk lines: a few fine gold lines flowing slowly like silk, for the background of a card.
+   --------------------------------------------------------------------------------------------- */
+export function SilkLines({ lines = 7, className = '' }) {
+  const canvas = useRef(null);
+  const size = useCanvasSize(canvas);
+  useFrames(canvas, (dt, time) => {
+    const c = canvas.current;
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    const { w, h, dpr } = size.current;
+    const t = reducedMotion() ? 0 : time;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const tone = getComputedStyle(document.documentElement).getPropertyValue('--color-brass').trim() || '#d9a443';
+    const day = document.documentElement.dataset.mode === 'day';
+    for (let i = 0; i < lines; i += 1) {
+      const k = i / (lines - 1);
+      ctx.strokeStyle = `color-mix(in oklab, ${tone} ${Math.round((day ? 30 : 24) * (0.4 + 0.6 * Math.sin(k * Math.PI)))}%, transparent)`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 8) {
+        const y = h * (0.15 + k * 0.75)
+          + Math.sin(x / w * Math.PI * 2 + t * 0.35 + i * 0.6) * h * 0.06
+          + Math.sin(x / w * Math.PI * 5 - t * 0.22 + i) * h * 0.025;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  });
+  return <canvas ref={canvas} className={`pointer-events-none absolute inset-0 -z-10 h-full w-full ${className}`} aria-hidden="true" />;
+}
