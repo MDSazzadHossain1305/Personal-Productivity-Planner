@@ -18,9 +18,13 @@ import Analytics from './pages/Analytics'
 import Achievements from './pages/Achievements'
 import Settings from './pages/Settings'
 import StickiesPage from './pages/StickiesPage'
+import Transitions from './components/Transitions'
 
 export default function App() {
   return (
+    <>
+    {/* page-change animations, the login intro and the opening of the website */}
+    <Transitions />
     <Routes>
       <Route path="/welcome" element={<Landing />} />
       <Route path="/login" element={<Login />} />
@@ -47,5 +51,6 @@ export default function App() {
 
       <Route path="*" element={<NotFound />} />
     </Routes>
+    </>
   )
 }
