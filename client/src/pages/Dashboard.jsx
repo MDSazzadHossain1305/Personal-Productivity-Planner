@@ -21,7 +21,6 @@ const ICONS = {
   focus: 'M10 2h4M12 14l3-3M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16z',
   reminders: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2 2M5 3 2 6M22 6l-3-3M6.4 18.7 4 21M17.6 18.7 20 21',
   notes: 'M6 3h9l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v6h6M8 13h8M8 17h5',
-  awards: 'M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.2 13.9 7 22l5-3 5 3-1.2-8.1',
 };
 
 // every feature, in menu order; a card appears once the user has made something in it
@@ -101,9 +100,9 @@ function Chip({ tone = 'idle', children }) {
 }
 
 // one feature: a header that opens its page, the key number, a short status line and a few items
-function Card({ icon, title, to, linkText, chip, value, valueLabel, meta, bar, children, className = '' }) {
+function Card({ icon, title, to, linkText, chip, value, valueLabel, meta, bar, children }) {
   return (
-    <section className={`flex flex-col border border-line bg-night/60 transition-colors hover:border-paper ${className}`}>
+    <section className="flex flex-col border border-line bg-night/60 transition-colors hover:border-paper">
       <Link to={to} className="group flex items-center gap-3 border-b border-line px-5 py-3.5">
         <span className="text-brass"><Icon d={icon} /></span>
         <h3 className="flex-1 font-mono text-sm font-semibold uppercase tracking-wider text-paper">{title}</h3>
@@ -217,12 +216,9 @@ function Welcome() {
 }
 
 function Overview({ d, period, loading, choose }) {
-  const { has, score, previous, targets, tasks, events, goals, habits, focus, reminders, notes, awards } = d;
+  const { has, score, previous, targets, tasks, events, goals, habits, focus, reminders, notes } = d;
   if (!has.anything) return <Welcome />;
   const notStarted = FEATURES.filter((f) => !has[f.key]);
-  // the Awards card is two columns wide when that fills the last row of three
-  const shown = ['tasks', 'events', 'goals', 'habits', 'focus', 'reminders', 'notes'].filter((k) => has[k]).length;
-  const awardsWide = shown % 3 === 1 ? 'xl:col-span-2' : '';
   const today = d.date;
   const word = period.word;
   const diff = score.score - previous.score;
@@ -367,30 +363,6 @@ function Overview({ d, period, loading, choose }) {
             <List empty="No notes yet." items={notes.latest.map((n) => (
               <Row key={n.id} tag={n.pinned ? 'Pinned' : 'Latest'} tagClass={n.pinned ? 'text-brass' : 'text-muted'} title={n.title} />
             ))} />
-          </Card>}
-
-          {has.awards && <Card icon={ICONS.awards} title="Awards and streaks" to="/achievements" linkText="Open awards" className={awardsWide}
-            chip={awards.inPeriod ? <Chip tone="good">{awards.inPeriod} new {word}</Chip> : <Chip>{awards.unlocked} of {awards.total}</Chip>}
-            value={awards.unlocked} valueLabel={`awards unlocked, of ${awards.total}`} bar={pct(awards.unlocked, awards.total)}
-            meta={awards.latest ? `Latest: ${awards.latest.title}, ${when(awards.latest.date, today)}` : 'No awards yet: finish a task, a focus session or a habit to unlock your first.'}>
-            <div className="grid grid-cols-3 border-y border-line">
-              {[['Task streak', awards.streaks.tasks], ['Habit streak', awards.streaks.habits], ['Focus streak', awards.streaks.focus]].map(([name, s], i) => (
-                <div key={name} className={`px-3 py-3 ${i ? 'border-l border-line' : ''}`}>
-                  <p className="text-[11px] uppercase tracking-wide text-muted">{name}</p>
-                  <p className="mt-1"><span className="heading text-32">{s.current}</span> <span className="text-xs text-muted">{s.current === 1 ? 'day' : 'days'}</span></p>
-                  <p className="text-xs text-faint">best {s.best}</p>
-                </div>
-              ))}
-            </div>
-            {awards.next && (
-              <div className="mt-3">
-                <div className="mb-1 flex items-baseline justify-between gap-3">
-                  <span className="truncate text-paper">Next: {awards.next.title} <span className="text-xs text-muted">/ {awards.next.description}</span></span>
-                  <span className="shrink-0 text-xs tabular-nums text-muted">{awards.next.progress} of {awards.next.target}</span>
-                </div>
-                <Bar value={pct(awards.next.progress, awards.next.target)} />
-              </div>
-            )}
           </Card>}
         </div>
 

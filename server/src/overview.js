@@ -71,7 +71,6 @@ const weeksBetween = (from, to) => {
 //   focus:     [{ date, minutes, completed }]
 //   reminders: [{ id, title, date, time }]
 //   notes:     [{ id, title, isPinned, created, updated }]  (not archived)
-//   awards:    { streaks, achievements } from achievements.js (buildMetrics and evaluate), unlockedAt as "YYYY-MM-DD"
 //   exists:    { events, focus, reminders }  true when the user has ever made one (the lists above cover only the period)
 // }
 // A feature appears on the Dashboard only once the user has made something in it: `has` says which.
@@ -147,14 +146,6 @@ export function buildOverview(period, data, settings, today, now) {
   // ---- notes ----
   const notes = [...data.notes].sort((a, b) => (a.updated < b.updated ? 1 : -1));
 
-  // ---- streaks and awards ----
-  const list = data.awards?.achievements || [];
-  const unlocked = list.filter((a) => a.unlocked);
-  const ratio = (a) => a.progress / a.target;
-  const next = list.filter((a) => !a.unlocked).sort((a, b) => ratio(b) - ratio(a) || a.target - b.target)[0] || null;
-  const latest = unlocked.filter((a) => a.unlockedAt).sort((a, b) => (a.unlockedAt < b.unlockedAt ? 1 : -1))[0] || null;
-  const streaks = data.awards?.streaks || { tasks: { current: 0, best: 0 }, focus: { current: 0, best: 0 }, habits: { current: 0, best: 0 } };
-
   const has = {
     tasks: data.tasks.length > 0,
     events: Boolean(data.exists?.events) || data.events.length > 0,
@@ -163,7 +154,6 @@ export function buildOverview(period, data, settings, today, now) {
     focus: Boolean(data.exists?.focus) || data.focus.length > 0,
     reminders: Boolean(data.exists?.reminders) || data.reminders.length > 0,
     notes: data.notes.length > 0,
-    awards: unlocked.length > 0,
   };
   has.score = has.tasks || has.focus || has.habits; // the score is made of these three
   has.anything = Object.values(has).some(Boolean);
@@ -212,14 +202,6 @@ export function buildOverview(period, data, settings, today, now) {
       pinned: notes.filter((n) => n.isPinned).length,
       added: notes.filter((n) => happened(n.created)).length,
       latest: notes.slice(0, 3).map((n) => ({ id: n.id, title: n.title || 'Untitled', pinned: n.isPinned })),
-    },
-    awards: {
-      streaks,
-      unlocked: unlocked.length,
-      total: list.length,
-      inPeriod: unlocked.filter((a) => happened(a.unlockedAt)).length,
-      latest: latest && { title: latest.title, description: latest.description, date: latest.unlockedAt },
-      next: next && { title: next.title, description: next.description, progress: next.progress, target: next.target },
     },
   };
 }
