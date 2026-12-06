@@ -3,12 +3,12 @@
 // and guests that never log out (the tab was just closed) are deleted when their 12 hours are over.
 import { User, Note, Task, Event } from './models.js';
 import { Goal, Habit, FocusSession, Reminder, Notification } from './models2.js';
-import { Achievement } from './models3.js';
+import { Achievement, StickyNote } from './models3.js';
 
 export const GUEST_HOURS = 12; // the same as a normal login token
 
 // every collection that stores records against a user
-const RECORDS = [Note, Task, Event, Goal, Habit, FocusSession, Reminder, Notification, Achievement];
+const RECORDS = [Note, Task, Event, Goal, Habit, FocusSession, Reminder, Notification, Achievement, StickyNote];
 
 // delete one guest and everything they made (never touches a real account)
 export async function deleteGuest(userId) {

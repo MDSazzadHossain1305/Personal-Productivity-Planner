@@ -18,7 +18,8 @@ api.interceptors.response.use(
   (res) => {
     const method = (res.config?.method || 'get').toLowerCase();
     const url = res.config?.url || '';
-    if (method !== 'get' && !url.startsWith('/notifications') && !url.startsWith('/auth')) {
+    // (sticky notes save as you type, and never make a notification, so they are left out)
+    if (method !== 'get' && !url.startsWith('/notifications') && !url.startsWith('/auth') && !url.startsWith('/stickies')) {
       window.dispatchEvent(new Event('kaajkormo:changed'));
     }
     return res;
