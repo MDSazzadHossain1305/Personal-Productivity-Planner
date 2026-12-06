@@ -2,8 +2,10 @@ import { Link } from 'react-router-dom';
 import Logo from './Logo';
 import Cursor from './Cursor';
 import { TimeHole } from './Cosmos';
+import { usePublicLook } from '../lib/look';
 
 export default function AuthLayout({ title, subtitle, children }) {
+  usePublicLook();
   return (
     <div className="page-enter">
     <div className="mx-auto flex min-h-screen max-w-6xl flex-col gap-10 px-6 py-8 lg:flex-row lg:items-center lg:gap-16">
@@ -23,7 +25,7 @@ export default function AuthLayout({ title, subtitle, children }) {
         <div className="mt-8 h-px w-full bg-line" aria-hidden="true" />
         <h1 className="title-anim heading mt-8 text-80 md:text-96">{title}</h1>
         <p className="mt-3 text-sm text-muted">{subtitle}</p>
-        <div className="mt-8 border-2 border-paper bg-night/60 p-6">{children}</div>
+        <div className="mt-8 rounded-3xl border border-paper/10 bg-paper/[0.03] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-md md:p-8">{children}</div>
       </section>
     </div>
     </div>

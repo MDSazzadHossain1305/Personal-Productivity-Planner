@@ -63,7 +63,7 @@ const userSchema = new Schema({
     accent: { type: String, enum: ['gold', 'green', 'blue', 'rose', 'purple'], default: 'gold' },
     textSize: { type: String, enum: ['normal', 'large', 'xlarge'], default: 'normal' },
     mode: { type: String, enum: ['night', 'day'], default: 'night' }, // dark or light (day)
-    font: { type: String, enum: ['grunge', 'classic', 'elegant', 'modern'], default: 'grunge' }, // font style
+    font: { type: String, enum: ['space', 'grunge', 'classic', 'elegant', 'modern'], default: 'space' }, // font style
     motion: { type: String, enum: ['full', 'calm'], default: 'full' }, // animations: full or calm
   },
 }, options);

@@ -1,8 +1,10 @@
 import { GLink, Heading, Text } from '../components/Grunge';
 import Cursor from '../components/Cursor';
 import { BlurWords, WatchingEye } from '../components/Cosmos';
+import { usePublicLook } from '../lib/look';
 
 export default function NotFound() {
+  usePublicLook();
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-8 overflow-hidden px-6 py-16 text-center">
       <Cursor hideNative />
