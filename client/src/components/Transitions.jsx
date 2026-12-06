@@ -14,7 +14,7 @@ import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Mark } from './Logo';
-import { BlurWords, TimeHole } from './Cosmos';
+import { BlurWords, SunBurst, TimeHole } from './Cosmos';
 
 const NAMES = {
   '/': 'Dashboard', '/tasks': 'Tasks', '/calendar': 'Calendar', '/notes': 'Notes', '/focus': 'Focus',
@@ -29,9 +29,12 @@ const indexFor = (path) => String(Math.max(0, ORDER.indexOf(path)) + 1).padStart
 const inPlanner = (path) => !PUBLIC.includes(path) && path !== '/stickies' && path in NAMES;
 
 const VARIANTS = ['iris', 'blinds', 'warp', 'tiles', 'curtain', 'pendulum'];
+// by day: ivory, cream and gold, with two styles of its own: sunrise and paper
+const VARIANTS_DAY = ['sunrise', 'iris', 'paper', 'blinds', 'pendulum', 'tiles', 'curtain'];
+const isDay = () => document.documentElement.dataset.mode === 'day';
 // how long each style takes to cover the screen, and to uncover it again (ms)
-const COVER = { iris: 520, blinds: 560, warp: 560, tiles: 560, curtain: 520, pendulum: 820 };
-const REVEAL = { iris: 800, blinds: 700, warp: 700, tiles: 700, curtain: 700, pendulum: 940 };
+const COVER = { iris: 520, blinds: 560, warp: 560, tiles: 560, curtain: 520, pendulum: 820, sunrise: 680, paper: 580 };
+const REVEAL = { iris: 800, blinds: 700, warp: 700, tiles: 700, curtain: 700, pendulum: 940, sunrise: 900, paper: 760 };
 const HOLD = 260; // the page name stays on screen for a moment
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -53,7 +56,7 @@ const seenKey = (key) => {
 };
 
 /* ---------------- hyperspace: star streaks rushing out of the centre ---------------- */
-function Warp({ ramp = 520, intro = false }) {
+function Warp({ ramp = 520, intro = false, day = false }) {
   const canvas = useRef(null);
   useEffect(() => {
     const c = canvas.current;
@@ -80,7 +83,7 @@ function Warp({ ramp = 520, intro = false }) {
       const k = intro ? (e < 1100 ? (e / 1100) ** 2 : Math.max(0.05, 1 - (e - 1100) / 700)) : Math.min(1, e / ramp) ** 1.6;
       const speed = 40 + k * (intro ? 2600 : 2200);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillStyle = day ? 'rgba(252,247,236,0.5)' : 'rgba(0,0,0,0.5)';
       ctx.fillRect(0, 0, w, h);
       ctx.lineCap = 'round';
       for (const s of stars) {
@@ -94,7 +97,9 @@ function Warp({ ramp = 520, intro = false }) {
         const y1 = cy + Math.sin(s.a) * s.d;
         const x0 = cx + Math.cos(s.a) * Math.max(0, s.d - len);
         const y0 = cy + Math.sin(s.a) * Math.max(0, s.d - len);
-        ctx.strokeStyle = s.gold ? `rgba(240,196,110,${0.5 + k * 0.5})` : `rgba(255,255,255,${0.45 + k * 0.55})`;
+        ctx.strokeStyle = day
+          ? s.gold ? `rgba(222,150,40,${0.5 + k * 0.5})` : `rgba(250,196,80,${0.45 + k * 0.55})`
+          : s.gold ? `rgba(240,196,110,${0.5 + k * 0.5})` : `rgba(255,255,255,${0.45 + k * 0.55})`;
         ctx.lineWidth = 0.6 + (s.d / far) * 1.8;
         ctx.beginPath();
         ctx.moveTo(x0, y0);
@@ -105,7 +110,7 @@ function Warp({ ramp = 520, intro = false }) {
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [ramp, intro]);
+  }, [ramp, intro, day]);
   return <canvas ref={canvas} className="absolute inset-0 h-full w-full" aria-hidden="true" />;
 }
 
@@ -121,7 +126,7 @@ function PageCurtain({ t }) {
   );
   const style = { '--x': `${x}px`, '--y': `${y}px` };
   return (
-    <div className={`pt pt-${variant} is-${phase}`} style={style} aria-hidden="true">
+    <div className={`pt pt-${variant} is-${phase} ${t.day ? 'pt-day' : ''}`} style={style} aria-hidden="true">
       {variant === 'iris' && (
         <>
           <div className="pt-fill">{label}</div>
@@ -152,6 +157,19 @@ function PageCurtain({ t }) {
         </>
       )}
       {variant === 'curtain' && <div className="pt-panel">{label}</div>}
+      {variant === 'sunrise' && (
+        <>
+          <div className="pt-fill" />
+          <div className="pt-sunorb"><span className="pt-sunrays" /></div>
+          {label}
+        </>
+      )}
+      {variant === 'paper' && (
+        <div className="pt-sheet">
+          <span className="pt-sheet-lines" />
+          {label}
+        </div>
+      )}
       {variant === 'pendulum' && (
         <>
           <div className="pt-pfill">{label}</div>
@@ -168,6 +186,7 @@ function PageCurtain({ t }) {
 /* ---------------- the login intro ---------------- */
 function LoginIntro({ user, onDone }) {
   const [opening, setOpening] = useState(false);
+  const [day] = useState(isDay);
   const done = useRef(false);
   const finish = useRef(onDone);
   finish.current = onDone;
@@ -200,10 +219,12 @@ function LoginIntro({ user, onDone }) {
   }, []);
 
   return (
-    <div className={`intro ${opening ? 'opening' : ''}`} role="status" aria-label={hello}>
+    <div className={`intro ${opening ? 'opening' : ''} ${day ? 'intro-day' : ''}`} role="status" aria-label={hello}>
       <div className="intro-sheet">
-        <div className="intro-warp"><Warp intro /></div>
-        <div className="intro-hole"><TimeHole at={{ x: 0.5, y: 0.42, r: 0.105 }} count={1600} /></div>
+        <div className="intro-warp"><Warp intro day={day} /></div>
+        <div className="intro-hole">
+          {day ? <SunBurst at={{ x: 0.5, y: 0.42, r: 0.105 }} count={1600} /> : <TimeHole at={{ x: 0.5, y: 0.42, r: 0.105 }} count={1600} />}
+        </div>
         <div className="intro-mark"><Mark className="h-full w-full" animated /></div>
         <div className="intro-text">
           <p className="intro-kicker">Signed in &middot; {when}</p>
@@ -301,10 +322,12 @@ export default function Transitions() {
   }, [who]);
 
   const make = (path, phase, x = window.innerWidth / 2, y = window.innerHeight / 2) => {
-    turn.current = (turn.current + 1 + Math.floor(Math.random() * 2)) % VARIANTS.length;
-    const variant = VARIANTS[turn.current];
+    const day = isDay();
+    const list = day ? VARIANTS_DAY : VARIANTS;
+    turn.current = (turn.current + 1 + Math.floor(Math.random() * 2)) % list.length;
+    const variant = list[turn.current];
     return {
-      variant, phase, x, y, title: nameFor(path), num: indexFor(path),
+      variant, phase, x, y, day, title: nameFor(path), num: indexFor(path),
       tiles: Array.from({ length: 40 }, () => Math.round(Math.random() * 240)),
       out: Array.from({ length: 40 }, () => Math.round(Math.random() * 260)),
     };
