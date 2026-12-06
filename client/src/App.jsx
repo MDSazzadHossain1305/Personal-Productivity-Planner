@@ -5,7 +5,7 @@ import Landing from './pages/Landing'
 import NotFound from './pages/NotFound'
 import Login from './pages/Login'
 import Register from './pages/Register'
-import Home from './pages/Home'
+import Dashboard from './pages/Dashboard'
 import Profile from './pages/Profile'
 import Notes from './pages/Notes'
 import Tasks from './pages/Tasks'
@@ -27,7 +27,7 @@ export default function App() {
 
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<Dashboard />} />
           <Route path="/tasks" element={<Tasks />} />
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/notes" element={<Notes />} />
