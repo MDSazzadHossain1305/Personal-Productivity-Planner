@@ -532,7 +532,7 @@ export default function Focus() {
             })}
           </div>
 
-          <div className="relative h-64 w-64">
+          <div className={`relative h-64 w-64 ${status === 'running' ? (current.kind === 'focus' ? 'focus-live' : 'focus-live rest') : ''}`}>
             <svg viewBox="0 0 250 250" className="h-full w-full -rotate-90">
               <circle cx="125" cy="125" r={R} fill="none" className="stroke-base-400" strokeWidth="10" />
               <circle
@@ -635,7 +635,7 @@ export default function Focus() {
             <div className="flex items-center justify-between gap-3">
               <h2 className="heading text-32">Music</h2>
               <label className="flex cursor-pointer items-center gap-2 text-sm text-muted">
-                <input type="checkbox" className="h-4 w-4 accent-[var(--color-brass)]" checked={musicCfg.on} onChange={(e) => setMusic('on', e.target.checked)} />
+                <input type="checkbox" className="no-burst h-4 w-4 accent-[var(--color-brass)]" checked={musicCfg.on} onChange={(e) => setMusic('on', e.target.checked)} />
                 Play while the timer runs
               </label>
             </div>

@@ -1,13 +1,21 @@
 import { Link } from 'react-router-dom';
 import Logo from './Logo';
-import { ImageFrame } from './Grunge';
+import Cursor from './Cursor';
+import { TimeHole } from './Cosmos';
 
 export default function AuthLayout({ title, subtitle, children }) {
   return (
     <div className="page-enter">
     <div className="mx-auto flex min-h-screen max-w-6xl flex-col gap-10 px-6 py-8 lg:flex-row lg:items-center lg:gap-16">
+      <Cursor />
+      {/* the gold black hole from the landing page, in a gallery frame */}
       <section className="hidden lg:block lg:h-[620px] lg:flex-1">
-        <ImageFrame src="/img/auth.jpg" alt="A desk with a keyboard, a coffee and printed notes" />
+        <div className="h-full border-2 border-paper p-2 shadow-[0_40px_70px_-35px_rgba(0,0,0,0.95)]">
+          <div className="relative h-full overflow-hidden border border-brass/50">
+            <TimeHole />
+            <p className="pointer-events-none absolute bottom-4 left-4 font-mono text-[11px] uppercase tracking-[0.3em] text-muted">Every plan starts somewhere</p>
+          </div>
+        </div>
       </section>
 
       <section className="w-full lg:flex-1">

@@ -7,6 +7,7 @@ import api from '../api/axios';
 import Logo, { Mark } from './Logo';
 import NotificationBell from './NotificationBell';
 import Cursor from './Cursor';
+import Motion from './Motion';
 
 // The menu, grouped by what the pages are for. Each page has a small line icon (24 x 24 drawing).
 // How it is shown is chosen in Settings > Appearance:
@@ -606,6 +607,7 @@ export default function Layout() {
       <StickyNotes />
       {/* the trailing ring cursor and magnetic buttons (Settings > Appearance > Animations) */}
       {settings?.motion !== 'calm' && <Cursor />}
+      {settings?.motion !== 'calm' && <Motion />}
     </div>
   );
 }

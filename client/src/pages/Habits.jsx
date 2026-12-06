@@ -208,6 +208,7 @@ export default function Habits() {
                   <button
                     className={h.doneNow ? 'btn-ghost shrink-0' : 'btn-primary shrink-0'}
                     onClick={() => complete(h)}
+                    data-burst
                     disabled={h.doneNow}
                     title={h.doneNow ? 'Saved. Use Edit to change it.' : undefined}
                   >
