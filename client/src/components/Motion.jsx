@@ -11,7 +11,8 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
-const REVEAL = 'main :is(.card, .panel, .reveal-me)';
+// what rises into view: cards and panels, headings, and the items of grids, lists and tables
+const REVEAL = 'main :is(.card, .panel, .reveal-me, h2, [class*="grid-cols"] > *, ul > li, ol > li, tbody > tr)';
 const NUMBER = /^\s*\d{1,6}\s*$/;
 const TILT = 'main .panel:has(> a:first-child), main .tilt';
 const BUTTON = '.btn-primary, .btn-ghost, .btn-danger, .btn';
@@ -94,10 +95,11 @@ function Sky() {
     };
     fit();
     window.addEventListener('resize', fit);
-    const dots = Array.from({ length: Math.round(Math.min(140, (window.innerWidth * window.innerHeight) / 11000)) }, () => ({
+    const dots = Array.from({ length: Math.round(Math.min(230, (window.innerWidth * window.innerHeight) / 7000)) }, () => ({
+      z: 0.2 + Math.random() * 0.8, // depth: near stars are bigger and drift more as you scroll
       x: Math.random(),
       y: Math.random(),
-      s: Math.random() ** 2 * 1.8 + 0.4,
+      s: Math.random() ** 2.2 * 2.2 + 0.5,
       vx: (Math.random() - 0.5) * 0.004,
       vy: -0.002 - Math.random() * 0.006,
       ph: Math.random() * 6.28,
@@ -114,7 +116,7 @@ function Sky() {
     };
     window.addEventListener('pointermove', move, { passive: true });
     let meteor = null;
-    let nextMeteor = performance.now() + 6000;
+    let nextMeteor = performance.now() + 2500;
     let raf = 0;
     let last = 0;
     const frame = (t) => {
@@ -138,12 +140,21 @@ function Sky() {
       }
       // stars or dust
       ctx.fillStyle = day ? brass : '#fff';
+      const scroll = window.scrollY;
       for (const d of dots) {
         d.x = (d.x + d.vx * dt + 1) % 1;
         d.y = (d.y + d.vy * dt + 1) % 1;
         const tw = 0.5 + 0.5 * Math.sin((t / 1000) * d.sp + d.ph);
-        ctx.globalAlpha = day ? 0.18 + tw * 0.25 : 0.15 + tw * 0.55;
-        ctx.fillRect(d.x * w, d.y * h, d.s, d.s);
+        const y = (((d.y * h - scroll * 0.06 * d.z) % h) + h) % h;
+        const size = d.s * (0.6 + d.z * 0.6);
+        ctx.globalAlpha = day ? 0.2 + tw * 0.3 : (0.25 + tw * 0.7) * (0.5 + d.z * 0.5);
+        ctx.fillRect(d.x * w, y, size, size);
+        // the brightest stars flash a small cross now and then
+        if (!day && d.z > 0.85 && tw > 0.97) {
+          ctx.globalAlpha = 0.5;
+          ctx.fillRect(d.x * w - 3, y + size / 2 - 0.5, 6 + size, 1);
+          ctx.fillRect(d.x * w + size / 2 - 0.5, y - 3, 1, 6 + size);
+        }
       }
       ctx.globalAlpha = 1;
       // a shooting star every so often
@@ -166,7 +177,7 @@ function Sky() {
         ctx.stroke();
         if (k >= 1) {
           meteor = null;
-          nextMeteor = t + 9000 + Math.random() * 12000;
+          nextMeteor = t + 4000 + Math.random() * 7000;
         }
       }
     };
@@ -212,10 +223,11 @@ export default function Motion() {
     let pending = 0;
     const scan = () => {
       pending = 0;
-      const fresh = [...document.querySelectorAll(REVEAL)].filter((el) => !seen.has(el) && !el.closest('.rv'));
+      const fresh = [...document.querySelectorAll(REVEAL)].filter((el) => !seen.has(el) && !el.closest('.modal-panel, .dash-hero'));
       fresh.forEach((el) => {
         seen.add(el);
-        el.style.setProperty('--rv-delay', `${Math.min(batch, 8) * 70}ms`);
+        if (el.parentElement?.closest('.rv')) return; // its box is already rising: move with it
+        el.style.setProperty('--rv-delay', `${Math.min(batch, 12) * 55}ms`);
         batch += 1;
         el.classList.add('rv');
         io.observe(el);

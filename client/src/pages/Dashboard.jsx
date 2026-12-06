@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api, { getError } from '../api/axios';
 import { useAuth } from '../context/AuthContext';
+import { TimeHole } from '../components/Cosmos';
 
 // The Dashboard: the productivity score for today, this week or this month (picked in its drop-down),
 // and below it how every part of the planner stands in that period, one card per feature.
@@ -164,19 +165,43 @@ export default function Dashboard() {
 
   // the newest data we have, so the page does not jump while another period loads
   const shown = data || cache.today || Object.values(cache)[0];
+  const calm = user?.settings?.motion === 'calm';
 
   return (
     <div className="space-y-10">
-      <header>
-        <p className="text-muted">{greeting()}{firstName ? `, ${firstName}` : ''}.</p>
-        <h1 className="heading mt-1 text-64 md:text-80">Dashboard</h1>
-        <p className="mt-2 text-sm text-muted">{longDate}. Your whole planner on one page.</p>
+      {/* a banner with the gold black hole from the landing page, and the time */}
+      <header className="chrome dash-hero relative overflow-hidden rounded-3xl border border-paper/10 bg-night px-6 py-8 md:px-10 md:py-11">
+        {calm ? null : (
+          <div className="pointer-events-none absolute inset-0 [mask-image:linear-gradient(90deg,transparent_5%,black_50%)]">
+            <TimeHole at={{ x: 0.76, y: 0.52, r: 0.2 }} count={1100} />
+          </div>
+        )}
+        <div className="relative z-10">
+          <p className="text-muted">{greeting()}{firstName ? `, ${firstName}` : ''}.</p>
+          <h1 className="heading mt-1 text-64 md:text-80">Dashboard</h1>
+          <p className="mt-2 text-sm text-muted">{longDate}. Your whole planner on one page.</p>
+        </div>
+        <LiveClock />
       </header>
 
       {error && <p className="alert-error">{error}</p>}
       {!shown && !error && <p className="text-muted">Loading your dashboard...</p>}
       {shown && <Overview d={shown} period={period} loading={!data} choose={choose} />}
     </div>
+  );
+}
+
+// the time, ticking, in the banner's corner
+function LiveClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <p className="absolute right-5 top-4 z-10 hidden font-mono text-[11px] uppercase tracking-[0.25em] text-muted sm:block md:right-8 md:top-6">
+      local <span className="tabular-nums text-paper">{now.toLocaleTimeString('en-GB')}</span>
+    </p>
   );
 }
 
