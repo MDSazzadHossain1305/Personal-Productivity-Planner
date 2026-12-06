@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import StickyNotes from './StickyNotes';
 import { useAuth } from '../context/AuthContext';
+import api from '../api/axios';
 import Logo, { Mark } from './Logo';
 import NotificationBell from './NotificationBell';
 
@@ -61,24 +62,43 @@ export const ACCENTS = {
   rose: ['oklch(75% 0.14 20)', 'oklch(85% 0.09 20)'],
   purple: ['oklch(75% 0.13 300)', 'oklch(85% 0.08 300)'],
 };
+// the same accents a little deeper, so they read well on the light pages of day mode
+export const ACCENTS_DAY = {
+  gold: ['oklch(68% 0.125 72)', 'oklch(77% 0.11 78)'], // bronze gold
+  green: ['oklch(54% 0.13 150)', 'oklch(62% 0.12 150)'],
+  blue: ['oklch(54% 0.14 250)', 'oklch(62% 0.12 250)'],
+  rose: ['oklch(57% 0.17 20)', 'oklch(65% 0.14 20)'],
+  purple: ['oklch(54% 0.16 300)', 'oklch(62% 0.13 300)'],
+};
+// font styles (Settings > Appearance); their fonts are set in index.css
+export const FONTS = ['grunge', 'classic', 'elegant', 'modern'];
 // the text size: everything in the app is measured in rem, so this scales the whole page
 export const TEXT_SIZES = { normal: '100%', large: '112.5%', xlarge: '125%' };
-
-// puts the chosen accent colour and text size on the page, and takes them off again on log out
 function useAppearance(settings) {
-  const accent = ACCENTS[settings?.accent] || ACCENTS.gold;
+  const mode = settings?.mode === 'day' ? 'day' : 'night';
+  const accent = (mode === 'day' ? ACCENTS_DAY : ACCENTS)[settings?.accent] || (mode === 'day' ? ACCENTS_DAY : ACCENTS).gold;
   const size = TEXT_SIZES[settings?.textSize] || TEXT_SIZES.normal;
+  const font = FONTS.includes(settings?.font) ? settings.font : 'grunge';
+  const night = ACCENTS[settings?.accent] || ACCENTS.gold; // the menu stays dark by day, so it keeps the bright accent
   useEffect(() => {
     const root = document.documentElement;
     root.style.setProperty('--color-brass', accent[0]);
     root.style.setProperty('--color-brass-soft', accent[1]);
     root.style.fontSize = size;
+    root.dataset.mode = mode;
+    root.dataset.font = font;
+    root.style.setProperty('--accent-night', night[0]);
+    root.style.setProperty('--accent-night-soft', night[1]);
     return () => {
       root.style.removeProperty('--color-brass');
       root.style.removeProperty('--color-brass-soft');
       root.style.fontSize = '';
+      delete root.dataset.mode;
+      delete root.dataset.font;
+      root.style.removeProperty('--accent-night');
+      root.style.removeProperty('--accent-night-soft');
     };
-  }, [accent, size]);
+  }, [accent, size, mode, font, night]);
 }
 
 // the name labels beside icons (see Tip). Added with a <style> tag, so they stay with the menu.
@@ -322,6 +342,30 @@ function Brand() {
   );
 }
 
+// day or night in one click: a sun by night (go to day), a moon by day (go to night). Saved to the account.
+function DayNightButton() {
+  const { user, setUser } = useAuth();
+  const day = user?.settings?.mode === 'day';
+  const toggle = async () => {
+    const mode = day ? 'night' : 'day';
+    setUser((u) => ({ ...u, settings: { ...u.settings, mode } }));
+    try {
+      await api.put('/settings', { mode });
+    } catch {
+      setUser((u) => ({ ...u, settings: { ...u.settings, mode: day ? 'day' : 'night' } })); // not saved: put it back
+    }
+  };
+  const label = day ? 'Night mode' : 'Day mode';
+  return (
+    <Tip label={label} side="bottom">
+      <button type="button" onClick={toggle} aria-label={`Switch to ${label.toLowerCase()}`}
+        className="flex h-[40px] w-[40px] items-center justify-center rounded-full border border-line text-muted transition-colors hover:border-brass hover:text-brass">
+        <Icon d={day ? 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z' : 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4'} />
+      </button>
+    </Tip>
+  );
+}
+
 // the settings shortcut beside the account button
 function SettingsButton() {
   return (
@@ -337,24 +381,33 @@ function SettingsButton() {
   );
 }
 
-// the top right corner of every page: notifications, settings, then the account button
+// the top right corner of every page: notifications, day / night, settings, then the account button
 // showName: the name beside the initials (left out in the top bar, where the pages need the room)
 function AccountCorner({ user, onLogout, showName = true, bellHidden = false }) {
   return (
     <div className="flex shrink-0 items-center gap-[10px]">
       {!bellHidden && <NotificationBell Tip={Tip} />}
+      <DayNightButton />
       <SettingsButton />
       <AccountMenu user={user} onLogout={onLogout} showName={showName} />
     </div>
   );
 }
 
-// the account button at the top right: the user's initials and name. It opens a small menu
+// the user's picture, or their initials in a gold circle when they have not added one
+function Avatar({ user, size = 32 }) {
+  const initials = (user?.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  const box = { width: size, height: size };
+  return user?.avatar
+    ? <img src={user.avatar} alt="" style={box} className="shrink-0 rounded-full object-cover ring-1 ring-brass/70" />
+    : <span style={{ ...box, fontSize: Math.round(size * 0.37) }} className="flex shrink-0 items-center justify-center rounded-full bg-brass font-mono font-bold text-night">{initials}</span>;
+}
+
+// the account button at the top right: the user's picture (or initials) and name. It opens a small menu
 // with Profile, Settings and Log out.
 function AccountMenu({ user, onLogout, showName = true }) {
   const [open, setOpen] = useState(false);
   const box = useRef(null);
-  const initials = (user?.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
   // close it on a click outside it or on the Escape key
   useEffect(() => {
@@ -379,7 +432,7 @@ function AccountMenu({ user, onLogout, showName = true }) {
         aria-label="Account menu"
         className="flex items-center gap-[10px] rounded-full border border-line p-[4px] pr-[12px] text-muted transition-colors hover:border-paper hover:text-paper"
       >
-        <span className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-full bg-brass font-mono text-[12px] font-bold text-night">{initials}</span>
+        <Avatar user={user} />
         {showName && <span className="hidden max-w-[160px] truncate text-[13px] font-semibold text-paper lg:inline">{user?.name}</span>}
         <svg viewBox="0 0 24 24" className={`h-[16px] w-[16px] shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <path d="M6 9l6 6 6-6" />
@@ -387,9 +440,12 @@ function AccountMenu({ user, onLogout, showName = true }) {
       </button>
       {open && (
         <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-64 rounded-md border border-line bg-surface p-2 shadow-2xl">
-          <div className="border-b border-line px-3 pb-3 pt-2">
-            <p className="truncate text-sm font-semibold text-paper">{user?.name}</p>
-            <p className="truncate font-mono text-xs text-muted">{user?.email || user?.phone}</p>
+          <div className="flex items-center gap-3 border-b border-line px-3 pb-3 pt-2">
+            <Avatar user={user} size={40} />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-paper">{user?.name}</p>
+              <p className="truncate font-mono text-xs text-muted">{user?.email || user?.phone}</p>
+            </div>
           </div>
           <div className="py-1">
             {[...accountLinks].reverse().map((link) => (
@@ -462,7 +518,7 @@ export default function Layout() {
 
       {menuOnTop ? (
         /* desktop: one slim bar at the top */
-        <header className="gold-hairline sticky top-0 z-40 hidden border-b border-line bg-night/95 backdrop-blur md:block">
+        <header className="chrome gold-hairline sticky top-0 z-40 hidden border-b border-line bg-night/95 backdrop-blur md:block">
           <div className="flex h-[64px] items-center gap-[16px] px-[24px] lg:px-[32px]">
             <Brand />
             <nav className="flex min-w-0 flex-1 overflow-x-auto" aria-label="Main">
@@ -473,7 +529,7 @@ export default function Layout() {
         </header>
       ) : (
         /* desktop: slim side menu */
-        <aside className={`hidden shrink-0 flex-col border-r border-line bg-night/70 md:sticky md:top-0 md:flex md:h-screen md:overflow-y-auto md:overflow-x-hidden ${iconOnly ? 'w-[72px] items-center px-[12px] py-5' : 'w-[240px] px-[16px] py-5'}`}>
+        <aside className={`chrome hidden shrink-0 flex-col border-r border-line bg-night/70 md:sticky md:top-0 md:flex md:h-screen md:overflow-y-auto md:overflow-x-hidden ${iconOnly ? 'w-[72px] items-center px-[12px] py-5' : 'w-[240px] px-[16px] py-5'}`}>
           {iconOnly ? (
             <Link to="/" className="flex h-[40px] items-center justify-center" aria-label="Kaajkormo, Dashboard">
               <Mark className="h-11 w-11" />
@@ -488,7 +544,7 @@ export default function Layout() {
       )}
 
       {/* phone: top bar + full screen menu, as in the template */}
-      <header className="flex items-center justify-between gap-3 border-b-2 border-paper bg-night/80 px-4 py-3 md:hidden">
+      <header className="chrome flex items-center justify-between gap-3 border-b-2 border-paper bg-night/80 px-4 py-3 md:hidden">
         <Link to="/" className="min-w-0" aria-label="Kaajkormo, Dashboard"><Logo size="menu" /></Link>
         <div className="flex shrink-0 items-center gap-2">
           {isPhone && <NotificationBell compact />}
@@ -496,7 +552,7 @@ export default function Layout() {
         </div>
       </header>
       {menuOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-night p-6 md:hidden">
+        <div className="chrome fixed inset-0 z-50 overflow-y-auto bg-night p-6 md:hidden">
           <div className="flex justify-end">
             <button onClick={() => setMenuOpen(false)} aria-label="Close navigation" className="btn-ghost !px-3 !text-xl">Close</button>
           </div>
@@ -504,8 +560,13 @@ export default function Layout() {
             <SideNav list={sections} onPick={() => setMenuOpen(false)} />
           </nav>
           <div className="mx-auto mt-8 max-w-sm border-t border-line pt-4">
-            <p className="truncate text-sm font-semibold text-paper">{user?.name}</p>
-            <p className="truncate font-mono text-xs text-muted">{user?.email || user?.phone}</p>
+            <div className="flex items-center gap-3">
+              <Avatar user={user} size={40} />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-paper">{user?.name}</p>
+                <p className="truncate font-mono text-xs text-muted">{user?.email || user?.phone}</p>
+              </div>
+            </div>
             <button onClick={handleLogout} className="btn-ghost mt-3 w-full">Log out</button>
           </div>
         </div>
@@ -514,7 +575,7 @@ export default function Layout() {
       <div className="flex min-w-0 flex-1 flex-col">
         {!menuOnTop && (
           /* desktop with the side menu: settings and account at the top right */
-          <div className="gold-hairline sticky top-0 z-30 hidden h-[64px] items-center justify-end border-b border-line bg-night/95 px-[24px] backdrop-blur md:flex lg:px-[40px]">
+          <div className="chrome gold-hairline sticky top-0 z-30 hidden h-[64px] items-center justify-end border-b border-line bg-night/95 px-[24px] backdrop-blur md:flex lg:px-[40px]">
             <AccountCorner user={user} onLogout={handleLogout} bellHidden={isPhone} />
           </div>
         )}

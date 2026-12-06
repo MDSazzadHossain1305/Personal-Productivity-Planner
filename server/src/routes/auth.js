@@ -115,9 +115,13 @@ router.post('/logout', async (req, res) => {
 // GET /api/auth/me -> account information
 router.get('/me', (req, res) => res.json({ user: req.user }));
 
-// PUT /api/auth/profile -> update name, phone, bio
+// a profile picture: a JPEG, PNG or WebP data URL of at most about 300 KB (the browser makes it 256 x 256)
+const AVATAR = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const AVATAR_MAX = 400_000;
+
+// PUT /api/auth/profile -> update name, phone, bio, picture (avatar: '' takes the picture away)
 router.put('/profile', async (req, res) => {
-  const { name, phone, bio } = req.body;
+  const { name, phone, bio, avatar } = req.body;
   if (name !== undefined && !name.trim()) return res.status(400).json({ message: 'Name cannot be empty' });
   if (name !== undefined) req.user.name = name.trim();
 
@@ -134,6 +138,12 @@ router.put('/profile', async (req, res) => {
   }
 
   if (bio !== undefined) req.user.bio = bio;
+  if (avatar !== undefined) {
+    if (avatar !== '' && (typeof avatar !== 'string' || avatar.length > AVATAR_MAX || !AVATAR.test(avatar))) {
+      return res.status(400).json({ message: 'That picture could not be used. Choose a JPEG, PNG or WebP image.' });
+    }
+    req.user.avatar = avatar;
+  }
   await req.user.save();
   res.json({ user: req.user });
 });

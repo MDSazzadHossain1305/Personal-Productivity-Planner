@@ -157,7 +157,7 @@ export default function Tasks() {
       {tasks.length === 0 ? (
         <p className="text-muted">No tasks found.</p>
       ) : (
-        <ul className="divide-y divide-line overflow-hidden border border-line bg-surface">
+        <ul className="panel divide-y divide-line overflow-hidden border border-line bg-surface">
           {tasks.map((t) => {
             const done = t.status === 'completed';
             const overdue = t.deadline && !done && t.deadline < today;

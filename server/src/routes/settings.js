@@ -21,6 +21,8 @@ const CHOICES = {
   menuLabels: [['both', 'names', 'icons'], 'Menu labels'],
   accent: [['gold', 'green', 'blue', 'rose', 'purple'], 'Accent colour'],
   textSize: [['normal', 'large', 'xlarge'], 'Text size'],
+  mode: [['night', 'day'], 'Day or night'],
+  font: [['grunge', 'classic', 'elegant', 'modern'], 'Font style'],
 };
 
 // GET /api/settings

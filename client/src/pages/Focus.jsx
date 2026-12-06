@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import api, { getError } from '../api/axios';
+import { BREAK_TRACKS, DEFAULT_MUSIC, FOCUS_TRACKS, createMusic, loadMusic, saveMusic, trackName } from '../lib/music';
 
 const DEFAULT_PLAN = [
   { kind: 'focus', minutes: 25 },
@@ -225,6 +226,7 @@ export default function Focus() {
     ensureAudio();
     stopAlarm();
     const played = playAlarm(audio.current, alarmRef.current);
+    music.current.duck(played.ms); // the music goes quiet while the alarm rings
     ring.current = {
       stop: played.stop,
       timer: setTimeout(() => {
@@ -237,6 +239,17 @@ export default function Focus() {
 
   // silence the alarm when the user leaves the page
   useEffect(() => stopAlarm, [stopAlarm]);
+
+  // music while the timer runs: one track for focus steps, another for breaks (saved in this browser)
+  const [musicCfg, setMusicCfg] = useState(loadMusic);
+  const [preview, setPreview] = useState(null); // 'focus' | 'brk' while trying a track out
+  const music = useRef(null);
+  if (!music.current) music.current = createMusic();
+  const setMusic = (key, value) => {
+    const next = { ...musicCfg, [key]: value };
+    setMusicCfg(next);
+    saveMusic(next);
+  };
 
   const setAlarm = (key, value) => {
     const next = { ...alarmCfg, [key]: value };
@@ -259,6 +272,28 @@ export default function Focus() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // the music follows the timer: focus music in focus steps, break music in breaks, silence when paused
+  const stepKind = (run.current?.plan || plan)[stepIndex]?.kind;
+  const track = status === 'running' && musicCfg.on ? (stepKind === 'break' ? musicCfg.brk : musicCfg.focus) : preview ? musicCfg[preview] : null;
+  useEffect(() => {
+    if (track) {
+      if (!audio.current) {
+        try {
+          audio.current = new (window.AudioContext || window.webkitAudioContext)();
+        } catch {
+          return;
+        }
+      }
+      music.current.play(audio.current, track);
+    } else music.current.stop();
+  }, [track]);
+  useEffect(() => {
+    if (status === 'running') setPreview(null); // the timer's own music takes over from a preview
+  }, [status]);
+  useEffect(() => music.current.setVolume(musicCfg.volume), [musicCfg.volume]);
+  // no music after leaving the page
+  useEffect(() => () => music.current.stop(0.3), []);
 
   // Settings (Module 3): the sound switch, and a first plan if the user has not made one yet
   useEffect(() => {
@@ -507,7 +542,7 @@ export default function Focus() {
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="heading text-80 tabular-nums">{mmss(remaining)}</span>
+              <span className="focus-clock heading text-80 tabular-nums">{mmss(remaining)}</span>
               <span className="mt-1 text-sm text-muted">{word}</span>
               {!editable && (
                 <span className="text-xs text-faint">
@@ -534,8 +569,24 @@ export default function Focus() {
             {!editable && <button className="btn-ghost" onClick={reset}>Reset</button>}
             {ringing && <button className="btn-danger" onClick={stopAlarm}>Stop alarm</button>}
           </div>
+          <button
+            type="button"
+            onClick={() => setMusic('on', !musicCfg.on)}
+            aria-pressed={musicCfg.on}
+            className={`mt-4 inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs transition-colors ${musicCfg.on ? 'border-brass text-brass' : 'border-line text-faint hover:text-paper'}`}
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M9 18V5l11-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" />
+              {!musicCfg.on && <path d="M3 3l18 18" />}
+            </svg>
+            {musicCfg.on
+              ? status === 'running'
+                ? `Playing: ${trackName(stepKind === 'break' ? musicCfg.brk : musicCfg.focus)}`
+                : 'Music on'
+              : 'Music off'}
+          </button>
           <p className="mt-3 max-w-sm text-center text-xs text-faint">
-            Each break starts by itself when a focus step ends, with an alarm and a browser notification. Allow notifications when Chrome asks.
+            Each break starts by itself when a focus step ends, with an alarm, a browser notification and a change of music. Allow notifications when Chrome asks.
           </p>
         </div>
 
@@ -577,6 +628,66 @@ export default function Focus() {
               Focus {focusTotal(plan)} min + break {breakTotal(plan)} min = {focusTotal(plan) + breakTotal(plan)} min in total.
             </p>
             <p className="text-xs text-faint">The plan can be changed while the timer is not running. Up to {MAX_STEPS} steps.</p>
+          </div>
+
+          {/* music settings */}
+          <div className="card space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="heading text-32">Music</h2>
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-muted">
+                <input type="checkbox" className="h-4 w-4 accent-[var(--color-brass)]" checked={musicCfg.on} onChange={(e) => setMusic('on', e.target.checked)} />
+                Play while the timer runs
+              </label>
+            </div>
+            <div>
+              <label className="label" htmlFor="music-focus">Focus music</label>
+              <select id="music-focus" className="input" value={musicCfg.focus} onChange={(e) => setMusic('focus', e.target.value)}>
+                {FOCUS_TRACKS.map((x) => (
+                  <option key={x.id} value={x.id}>{x.label}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="label" htmlFor="music-break">Break music</label>
+              <select id="music-break" className="input" value={musicCfg.brk} onChange={(e) => setMusic('brk', e.target.value)}>
+                {BREAK_TRACKS.map((x) => (
+                  <option key={x.id} value={x.id}>{x.label}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="label" htmlFor="music-volume">Volume: {musicCfg.volume}%</label>
+              <input
+                id="music-volume" type="range" min="5" max="100" step="5" className="w-full accent-[var(--color-brass)]"
+                value={musicCfg.volume} onChange={(e) => setMusic('volume', clamp(e.target.value, 5, 100))}
+              />
+            </div>
+            {status !== 'running' && (
+              <div className="flex flex-wrap gap-2">
+                {[['focus', 'Try focus music'], ['brk', 'Try break music']].map(([kind, text]) =>
+                  preview === kind ? (
+                    <button key={kind} className="btn-danger btn-sm" onClick={() => setPreview(null)}>Stop</button>
+                  ) : (
+                    <button key={kind} className="btn-ghost btn-sm" onClick={() => setPreview(kind)}>{text}</button>
+                  ),
+                )}
+                {(musicCfg.volume !== DEFAULT_MUSIC.volume || musicCfg.focus !== DEFAULT_MUSIC.focus || musicCfg.brk !== DEFAULT_MUSIC.brk) && (
+                  <button
+                    className="btn-ghost btn-sm"
+                    onClick={() => {
+                      const next = { ...DEFAULT_MUSIC, on: musicCfg.on };
+                      setMusicCfg(next);
+                      saveMusic(next);
+                    }}
+                  >
+                    Default
+                  </button>
+                )}
+              </div>
+            )}
+            <p className="text-xs text-faint">
+              Calm music made live in your browser, nothing to download. It fades from focus music to break music as the steps change, goes quiet while the alarm rings, and stops when you pause. Saved in this browser.
+            </p>
           </div>
 
           {/* alarm settings */}
@@ -656,7 +767,7 @@ export default function Focus() {
         {history.length === 0 ? (
           <p className="text-muted">Nothing here yet. Finish a plan above and it will be added here.</p>
         ) : (
-          <ul className="divide-y divide-line overflow-hidden border border-line bg-surface">
+          <ul className="panel divide-y divide-line overflow-hidden border border-line bg-surface">
             {history.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
                 <div className="min-w-0 flex-1">

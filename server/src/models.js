@@ -34,6 +34,8 @@ const userSchema = new Schema({
   phone: { type: String, default: '' },
   phoneVerified: { type: Boolean, default: false },
   bio: { type: String, default: '' },
+  // profile picture: a small square JPEG made in the browser, kept as a data URL (empty = show the initials)
+  avatar: { type: String, default: '' },
   // guest accounts (Continue as guest): deleted with all their records at logout or when this time is over
   isGuest: { type: Boolean, default: false },
   guestExpiresAt: { type: Date },
@@ -60,6 +62,8 @@ const userSchema = new Schema({
     menuLabels: { type: String, enum: ['both', 'names', 'icons'], default: 'both' },
     accent: { type: String, enum: ['gold', 'green', 'blue', 'rose', 'purple'], default: 'gold' },
     textSize: { type: String, enum: ['normal', 'large', 'xlarge'], default: 'normal' },
+    mode: { type: String, enum: ['night', 'day'], default: 'night' }, // dark or light (day)
+    font: { type: String, enum: ['grunge', 'classic', 'elegant', 'modern'], default: 'grunge' }, // font style
   },
 }, options);
 
