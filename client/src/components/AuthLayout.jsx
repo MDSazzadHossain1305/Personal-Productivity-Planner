@@ -49,18 +49,31 @@ export default function AuthLayout({ title, subtitle, children }) {
     <div className="auth-page relative min-h-screen overflow-hidden" onInputCapture={typed} onFocusCapture={focus} onBlurCapture={blur} onSubmitCapture={submit}>
       <Cursor />
       <div className="pointer-events-none fixed inset-0" aria-hidden="true">
-        <TimeHole progress={progress} speed={speed} at={{ x: 0.5, y: 0.5, r: 0.2 }} count={calm ? 900 : 2600} />
+        <TimeHole progress={progress} speed={speed} at={{ x: 0.3, y: 0.5, r: 0.17 }} count={calm ? 900 : 2600} />
       </div>
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgba(0,0,0,0.55)_100%)]" aria-hidden="true" />
+      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_30%_50%,transparent_25%,rgba(0,0,0,0.6)_100%)]" aria-hidden="true" />
 
-      <div className="page-enter relative z-10 mx-auto flex min-h-screen w-full max-w-[460px] flex-col justify-center px-5 py-10">
-        <Link to="/welcome" aria-label="Kaajkormo home" className="mx-auto mb-6 inline-block"><Logo animated /></Link>
-        <section className="auth-card rounded-[28px] border border-paper/12 bg-black/50 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_40px_120px_-30px_rgba(0,0,0,0.95)] backdrop-blur-xl md:p-8">
-          <h1 className="title-anim heading text-48 md:text-64">{title}</h1>
-          <p className="mt-2 text-sm text-muted">{subtitle}</p>
-          <div className="mt-6">{children}</div>
+      {/* one large glass panel over the whole page: the black hole shows through on the left */}
+      <div className="page-enter relative z-10 flex min-h-screen items-center justify-center p-3 md:p-8">
+        <section className="auth-card grid w-full max-w-6xl overflow-hidden rounded-[32px] border border-paper/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_50px_140px_-40px_rgba(0,0,0,0.95)] lg:min-h-[min(780px,90vh)] lg:grid-cols-[1.15fr_1fr]">
+          <div className="relative flex flex-col justify-between gap-10 border-b border-paper/10 bg-black/15 p-7 backdrop-blur-[1.5px] md:p-12 lg:border-b-0 lg:border-r">
+            <Link to="/welcome" aria-label="Kaajkormo home" className="inline-block self-start"><Logo animated /></Link>
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.4em] text-brass">Personal productivity planner</p>
+              <h1 className="title-anim heading mt-4 text-64 md:text-96 lg:text-[7rem]">{title}</h1>
+              <p className="mt-4 max-w-md text-muted">{subtitle}</p>
+            </div>
+            <ul className="hidden grid-cols-2 gap-x-6 gap-y-3 font-mono text-[12px] text-paper/85 sm:grid">
+              {['Tasks, calendar and notes', 'Focus timer with music', 'Goals and habits', 'Reminders and analytics'].map((f) => (
+                <li key={f} className="flex items-center gap-2.5"><span className="size-1.5 rotate-45 bg-brass" aria-hidden="true" />{f}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex flex-col justify-center bg-black/55 p-7 backdrop-blur-xl md:p-12">
+            {children}
+            <p className="mt-8 text-center font-mono text-[10px] uppercase tracking-[0.35em] text-muted/80">Type to speed up time</p>
+          </div>
         </section>
-        <p className="mt-5 text-center font-mono text-[10px] uppercase tracking-[0.35em] text-muted/80">Type to speed up time</p>
       </div>
     </div>
   );

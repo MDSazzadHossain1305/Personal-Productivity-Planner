@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api, { getError } from '../api/axios';
 import { useAuth } from '../context/AuthContext';
-import { SunBurst, TimeHole } from '../components/Cosmos';
+import { TimeHole } from '../components/Cosmos';
 import SunClock from '../components/SunClock';
 import { fireworks } from '../components/Motion';
 
@@ -188,16 +188,9 @@ export default function Dashboard() {
       {/* a banner with the gold black hole from the landing page, and the time */}
       <header className={`dash-hero relative overflow-hidden rounded-3xl border px-6 py-8 md:px-10 md:py-11 ${day ? 'day-hero border-paper/10' : 'chrome border-paper/10 bg-night'}`}>
         {day ? (
-          <>
-            {!calm && (
-              <div className="pointer-events-none absolute inset-0 [mask-image:linear-gradient(90deg,transparent_10%,black_55%)]">
-                <SunBurst at={{ x: 0.85, y: 0.5, r: 0.3 }} count={1400} />
-              </div>
-            )}
-            <div className="pointer-events-none absolute right-[30%] top-1/2 hidden -translate-y-1/2 lg:block">
-              <SunClock size={170} showTime={false} />
-            </div>
-          </>
+          <div className="pointer-events-none absolute right-10 top-1/2 hidden -translate-y-1/2 sm:block md:right-24">
+            <SunClock size={190} showTime={false} particles={calm ? 200 : 700} />
+          </div>
         ) : calm ? null : (
           <div className="pointer-events-none absolute inset-0 [mask-image:linear-gradient(90deg,transparent_5%,black_50%)]">
             <TimeHole at={{ x: 0.76, y: 0.52, r: 0.2 }} count={1100} />
