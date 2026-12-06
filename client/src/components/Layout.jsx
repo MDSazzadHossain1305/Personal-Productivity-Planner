@@ -82,6 +82,7 @@ function useAppearance(settings) {
   const size = TEXT_SIZES[settings?.textSize] || TEXT_SIZES.normal;
   const font = FONTS.includes(settings?.font) ? settings.font : 'space';
   const motion = settings?.motion === 'calm' ? 'calm' : 'full';
+  const dayMenu = settings?.dayChrome === 'light' ? 'light' : 'dark';
   const night = ACCENTS[settings?.accent] || ACCENTS.gold; // the menu stays dark by day, so it keeps the bright accent
   useEffect(() => {
     const root = document.documentElement;
@@ -91,6 +92,7 @@ function useAppearance(settings) {
     root.dataset.mode = mode;
     root.dataset.font = font;
     root.dataset.motion = motion;
+    root.dataset.chrome = dayMenu;
     root.style.setProperty('--accent-night', night[0]);
     root.style.setProperty('--accent-night-soft', night[1]);
     return () => {
@@ -100,10 +102,11 @@ function useAppearance(settings) {
       delete root.dataset.mode;
       delete root.dataset.font;
       delete root.dataset.motion;
+      delete root.dataset.chrome;
       root.style.removeProperty('--accent-night');
       root.style.removeProperty('--accent-night-soft');
     };
-  }, [accent, size, mode, font, night, motion]);
+  }, [accent, size, mode, font, night, motion, dayMenu]);
 }
 
 // the name labels beside icons (see Tip). Added with a <style> tag, so they stay with the menu.

@@ -284,15 +284,16 @@
    Every colour comes from the base-100 ... base-900 scale above; <html data-mode="day"> swaps it.
    ===================================================================== */
 :root[data-mode="day"] {
-  --color-base-100: oklch(96.5% 0.012 85);
-  --color-base-200: oklch(99% 0.004 85);
-  --color-base-300: oklch(94% 0.012 85);
-  --color-base-400: oklch(88% 0.014 82);
-  --color-base-500: oklch(87% 0.015 80);
-  --color-base-600: oklch(58% 0.02 70);
-  --color-base-700: oklch(45% 0.02 65);
-  --color-base-800: oklch(30% 0.018 60);
-  --color-base-900: oklch(19% 0.015 60);
+  /* a clean, professional daylight: soft paper white, crisp ink, gentle warm greys */
+  --color-base-100: oklch(97.6% 0.004 85);
+  --color-base-200: oklch(99.6% 0.001 85);
+  --color-base-300: oklch(95.2% 0.005 85);
+  --color-base-400: oklch(90.5% 0.006 85);
+  --color-base-500: oklch(87% 0.007 85);
+  --color-base-600: oklch(60% 0.01 80);
+  --color-base-700: oklch(46% 0.01 80);
+  --color-base-800: oklch(31% 0.01 80);
+  --color-base-900: oklch(19% 0.008 80);
   color-scheme: light;
   /* status colours deep enough to read on ivory (the accent is set in Layout.jsx) */
   --color-sage: oklch(50% 0.11 150);
@@ -300,7 +301,7 @@
 }
 
 /* the menu, the top bar and the phone header stay black with gold by day, like a shop's black header */
-:root[data-mode="day"] .chrome {
+:root[data-mode="day"]:not([data-chrome="light"]) .chrome {
   --color-base-100: oklch(0% 0 0);
   --color-base-200: oklch(14.8% 0.002 70);
   --color-base-300: oklch(19.5% 0.002 70);
@@ -324,7 +325,7 @@
   color-scheme: dark;
   color: var(--color-paper);
 }
-:root[data-mode="day"] .chrome.bg-night\/70, :root[data-mode="day"] aside.chrome { background-color: var(--color-night); }
+:root[data-mode="day"]:not([data-chrome="light"]) :is(.chrome.bg-night\/70, aside.chrome) { background-color: var(--color-night); }
 
 /* the page: plain warm ivory */
 :root[data-mode="day"] body { background-image: none; background-color: var(--color-night); }
@@ -753,3 +754,103 @@
 .si-count { position: absolute; left: 28px; bottom: 16px; font-family: var(--font-grunge); font-size: clamp(64px, 13vw, 190px); line-height: 1; letter-spacing: -0.05em; font-weight: 500; color: #ededed; font-variant-numeric: tabular-nums; }
 .si-bar { position: absolute; inset-inline: 0; bottom: 0; height: 2px; background: rgba(255, 255, 255, 0.08); }
 .si-bar span { display: block; height: 100%; background: var(--pt-gold); transform-origin: left; }
+
+/* =====================================================================
+   More motion after login (components/Motion.jsx, SunClock.jsx, AuthLayout.jsx)
+   ===================================================================== */
+/* day: the page is paper white with soft, precise shadows */
+:root[data-mode="day"] :is(.card, .panel) { box-shadow: 0 1px 2px rgba(20, 16, 8, 0.04), 0 10px 30px -18px rgba(20, 16, 8, 0.18); border-color: var(--color-base-400); }
+:root[data-mode="day"] body { background-image: linear-gradient(180deg, oklch(98.6% 0.006 85) 0%, var(--color-base-100) 40%); }
+
+/* the Dashboard banner by day: a morning sky with the Sun Clock */
+.day-hero {
+  background: radial-gradient(120% 140% at 85% 20%, #fff6df 0%, #fdf1d8 30%, #f6efe3 60%, #f2eee8 100%);
+  box-shadow: inset 0 1px 0 #fff, 0 20px 50px -34px rgba(120, 80, 20, 0.35) !important;
+}
+.day-hero h1 { text-shadow: none; }
+
+/* the Sun Clock */
+.sun-clock { position: relative; display: inline-block; }
+.sun-clock .sc-hand { transform-origin: 120px 120px; transform-box: view-box; transition: transform 0.35s cubic-bezier(0.4, 2.2, 0.5, 1); }
+.sun-clock .sc-rays { animation: sc-spin 14s linear infinite; }
+.sun-clock .sc-glow { animation: sc-pulse 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.sun-clock .sc-label { font: 600 9px var(--font-mono); fill: rgba(40, 32, 20, 0.55); letter-spacing: 0.05em; }
+.sun-clock .sc-time { margin-top: 10px; text-align: center; font: 500 28px/1 var(--font-grunge); letter-spacing: -0.03em; color: var(--color-paper); font-variant-numeric: tabular-nums; }
+.sun-clock .sc-time span { color: var(--color-muted); font-size: 0.6em; }
+@keyframes sc-spin { to { rotate: 360deg; } }
+@keyframes sc-pulse { 0%, 100% { opacity: 0.5; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.15); } }
+
+/* the comet that follows the pointer, and the scroll bar along the top */
+.comet-trail { position: fixed; inset: 0; z-index: 9990; width: 100vw; height: 100vh; pointer-events: none; }
+.scroll-comet { position: fixed; left: 0; right: 0; top: 0; z-index: 60; height: 2px; transform: scaleX(0); transform-origin: left; opacity: 0; transition: opacity 0.3s; background: linear-gradient(90deg, transparent, var(--color-brass)); pointer-events: none; }
+.scroll-comet.on { opacity: 1; }
+.scroll-comet::after { content: ""; position: absolute; right: -3px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: #fff6d8; box-shadow: 0 0 12px 4px var(--color-brass); }
+
+/* "Done!" rising with the sparks */
+.spark-word { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); font: 700 15px var(--font-grunge); color: var(--color-brass); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4); white-space: nowrap; animation: spark-word 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+@keyframes spark-word { 0% { opacity: 0; transform: translate(-50%, -20%) scale(0.6); } 20% { opacity: 1; transform: translate(-50%, -120%) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -260%) scale(1); } }
+
+/* fireworks */
+.fireworks { position: fixed; inset: 0; z-index: 9800; width: 100vw; height: 100vh; pointer-events: none; }
+.score-ring { transition: transform 0.3s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.score-ring:hover { transform: scale(1.05) rotate(-3deg); }
+
+/* the time ripple of a double-click */
+.time-ripple { position: fixed; z-index: 9700; width: 0; height: 0; pointer-events: none; }
+.time-ripple span { position: absolute; left: -10px; top: -10px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--color-brass); animation: time-ripple 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+@keyframes time-ripple { from { transform: scale(0.2); opacity: 1; } to { transform: scale(22); opacity: 0; border-width: 0.5px; } }
+
+/* pop-ups fly out of the button that opened them, turning in 3D */
+:root.has-motion .modal-panel:not(.nudge) { animation: modal-fly 0.55s cubic-bezier(0.2, 0.9, 0.25, 1) backwards; }
+@keyframes modal-fly { from { opacity: 0; transform: translate(var(--from-x, 0), var(--from-y, 0)) scale(0.12) perspective(800px) rotateX(35deg); filter: blur(8px); } }
+
+/* cards: a soft sheen glides over them under the pointer */
+:root.has-motion main :is(.card, .panel) { position: relative; }
+:root.has-motion main :is(.card, .panel)::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.07) 50%, transparent 62%) 130% 0 / 260% 100% no-repeat;
+  transition: background-position 1s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+:root[data-mode="day"].has-motion main :is(.card, .panel)::after { background-image: linear-gradient(115deg, transparent 38%, rgba(214, 170, 80, 0.12) 50%, transparent 62%); }
+:root.has-motion main :is(.card, .panel):hover::after { background-position: -30% 0; }
+
+/* fields: a gold light runs along the bottom while you type */
+:root.has-motion .input:focus { background-image: linear-gradient(90deg, transparent, var(--color-brass), transparent); background-size: 40% 1.5px; background-repeat: no-repeat; background-position: -40% 100%; animation: field-run 2.2s ease-in-out infinite; }
+@keyframes field-run { to { background-position: 140% 100%; } }
+
+/* the bell swings now and then when there is something unread */
+:root.has-motion [aria-label*="unread"] svg { transform-origin: 50% 10%; animation: bell-swing 5s ease-in-out infinite; }
+@keyframes bell-swing { 0%, 84%, 100% { rotate: 0deg; } 87% { rotate: 16deg; } 90% { rotate: -14deg; } 93% { rotate: 9deg; } 96% { rotate: -5deg; } }
+
+/* focus mode: while the timer runs everything else dims, and a comet orbits the ring */
+:root.has-motion body:has(.focus-live) :is(.chrome, main .card:not(:has(.focus-live)), main h1) { opacity: 0.32; transition: opacity 1.2s ease; }
+:root.has-motion body:has(.focus-live) :is(.chrome, main .card):hover { opacity: 1; }
+.focus-live::after { content: ""; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: #fff3cf; box-shadow: 0 0 14px 4px var(--color-brass); animation: orbit 7s linear infinite; }
+.focus-live.rest::after { background: #e6ffe9; box-shadow: 0 0 14px 4px var(--color-sage); animation-duration: 11s; }
+@keyframes orbit { from { transform: rotate(0deg) translateY(-118px); } to { transform: rotate(360deg) translateY(-118px); } }
+
+/* the screensaver */
+.saver { position: fixed; inset: 0; z-index: 9400; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #000; animation: pt-fade-in 1.2s ease both; }
+.saver-day { background: radial-gradient(100% 90% at 50% 30%, #fffaf0 0%, #f6efe2 60%, #ece5d8 100%); }
+.saver-time { position: relative; margin-top: 46vh; font: 500 clamp(48px, 8vw, 110px)/1 var(--font-grunge); letter-spacing: -0.05em; color: #ededed; font-variant-numeric: tabular-nums; }
+.saver-date { position: relative; font: 500 13px var(--font-mono); letter-spacing: 0.35em; text-transform: uppercase; color: #8a8a8a; }
+.saver-day .saver-date { color: #6b6255; }
+.saver-hint { position: absolute; bottom: 28px; font: 500 10px var(--font-mono); letter-spacing: 0.3em; text-transform: uppercase; color: #6b6b6b; animation: sc-pulse 3s ease-in-out infinite; }
+
+/* the sign-in pages: a glass box in the middle of the black hole */
+.auth-page { background: #000; }
+.auth-card { animation: auth-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s backwards; }
+@keyframes auth-in { from { opacity: 0; transform: translateY(30px) scale(0.96); filter: blur(10px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .comet-trail, .scroll-comet, .time-ripple { display: none; }
+  .sun-clock .sc-rays, .sun-clock .sc-glow, .focus-live::after, .auth-card { animation: none; }
+}
+:root[data-motion="calm"] .focus-live::after { display: none; }
+
+/* ---- all-white day (Settings > Appearance > Menu by day: White) ---- */
+:root[data-mode="day"][data-chrome="light"] aside.chrome { background: #fff; border-right: 1px solid var(--color-base-400); }
+:root[data-mode="day"][data-chrome="light"] :is(header.chrome, div.chrome.sticky) { background: rgba(255, 255, 255, 0.86); backdrop-filter: blur(16px) saturate(1.4); border-bottom: 1px solid var(--color-base-400); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8), 0 8px 24px -20px rgba(20, 16, 8, 0.25); }
+:root[data-mode="day"][data-chrome="light"] .chrome a[aria-current="page"] { background: color-mix(in oklab, var(--color-brass) 10%, #fff); }
+:root[data-mode="day"][data-chrome="light"] .chrome a:hover { background: var(--color-base-300); }
+:root[data-mode="day"][data-chrome="light"] .gold-hairline::after { opacity: 0.6; }

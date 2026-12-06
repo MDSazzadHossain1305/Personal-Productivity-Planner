@@ -7,9 +7,19 @@
 //  - a gold spotlight inside the card under the pointer, and a slight 3D tilt on the Dashboard tiles;
 //  - a ripple from the point where a button is pressed;
 //  - a burst of gold sparks when something is ticked off (a checkbox, or a button marked data-burst).
+//  - by day: the sun crossing the sky at the real time of day, its rays turning;
+//  - a gold comet that trails the pointer; a scroll bar with a glowing head along the top;
+//  - page titles that decode out of scrambled letters, and menu names that scramble on hover;
+//  - a double-click sends a gold "time ripple" out across the screen;
+//  - pop-ups that fly out of the button that opened them;
+//  - "Done!" floating up with the sparks; fireworks for a great day (and on the score ring);
+//  - focus mode: while the timer runs, everything but the timer dims and a comet orbits the ring;
+//  - after two idle minutes, a screensaver: the Sun Clock by day, the black hole by night.
 // Nothing runs for reduced motion, and the sky pauses when the tab is hidden.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import SunClock from './SunClock';
+import { SunBurst, TimeHole } from './Cosmos';
 
 // what rises into view: cards and panels, headings, and the items of grids, lists and tables
 const REVEAL = 'main :is(.card, .panel, .reveal-me, h2, [class*="grid-cols"] > *, ul > li, ol > li, tbody > tr)';
@@ -72,8 +82,196 @@ export function burst(x, y) {
     if (i % 3 === 0) s.classList.add('alt');
     box.appendChild(s);
   }
+  const word = document.createElement('span');
+  word.className = 'spark-word';
+  word.textContent = 'Done!';
+  box.appendChild(word);
   document.body.appendChild(box);
-  setTimeout(() => box.remove(), 900);
+  setTimeout(() => box.remove(), 1200);
+}
+
+// fireworks over the whole screen: gold and white bursts with gravity, about three seconds
+export function fireworks() {
+  if (reduced()) return;
+  const c = document.createElement('canvas');
+  c.className = 'fireworks';
+  document.body.appendChild(c);
+  const ctx = c.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  c.width = w * dpr;
+  c.height = h * dpr;
+  const colours = ['255,214,120', '255,246,220', '240,170,70', '255,190,90', '200,230,255'];
+  const parts = [];
+  const rockets = Array.from({ length: 7 }, (_, i) => ({ x: w * (0.15 + Math.random() * 0.7), y: h, ty: h * (0.15 + Math.random() * 0.35), at: i * 280, up: true }));
+  const start = performance.now();
+  let raf = 0;
+  const frame = (t) => {
+    const e = t - start;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'lighter';
+    for (const r of rockets) {
+      if (e < r.at || !r.up) continue;
+      r.y -= 14;
+      ctx.fillStyle = 'rgba(255,230,170,0.9)';
+      ctx.fillRect(r.x, r.y, 2, 8);
+      if (r.y <= r.ty) {
+        r.up = false;
+        const col = colours[Math.floor(Math.random() * colours.length)];
+        for (let i = 0; i < 90; i += 1) {
+          const a = Math.random() * Math.PI * 2;
+          const v = 1.5 + Math.random() * 4.5;
+          parts.push({ x: r.x, y: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, col });
+        }
+      }
+    }
+    for (const q of parts) {
+      q.vy += 0.06;
+      q.vx *= 0.985;
+      q.vy *= 0.985;
+      q.x += q.vx;
+      q.y += q.vy;
+      q.life -= 0.012;
+      if (q.life <= 0) continue;
+      ctx.fillStyle = `rgba(${q.col},${q.life})`;
+      ctx.fillRect(q.x, q.y, 2.2, 2.2);
+    }
+    if (e < 3600) raf = requestAnimationFrame(frame);
+    else c.remove();
+  };
+  raf = requestAnimationFrame(frame);
+  setTimeout(() => {
+    cancelAnimationFrame(raf);
+    c.remove();
+  }, 4200);
+}
+
+// letters that decode from random symbols into the real word, in a text node owned by React
+const GLYPHS = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&*+=?';
+function scramble(node, ms = 650) {
+  if (!node || node.__scrambling) return;
+  const end = node.nodeValue;
+  if (!end || !end.trim() || end.length > 40) return;
+  node.__scrambling = true;
+  const start = performance.now();
+  let written = end;
+  const step = (t) => {
+    if (node.nodeValue !== written) {
+      node.__scrambling = false;
+      return;
+    }
+    const k = Math.min(1, (t - start) / ms);
+    const shown = Math.floor(k * end.length);
+    written = k >= 1 ? end : end.split('').map((c, i) => (i < shown || c === ' ' ? c : GLYPHS[Math.floor(Math.random() * GLYPHS.length)])).join('');
+    node.nodeValue = written;
+    if (k < 1) requestAnimationFrame(step);
+    else node.__scrambling = false;
+  };
+  requestAnimationFrame(step);
+}
+const firstText = (el) => [...(el?.childNodes || [])].find((n) => n.nodeType === 3 && n.nodeValue.trim());
+
+// a gold comet that follows the pointer, drawn above everything
+function Comet() {
+  const canvas = useRef(null);
+  useEffect(() => {
+    if (!window.matchMedia('(pointer: fine)').matches) return undefined;
+    const c = canvas.current;
+    const ctx = c.getContext('2d');
+    let dpr = 1;
+    const fit = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      c.width = window.innerWidth * dpr;
+      c.height = window.innerHeight * dpr;
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    const pts = [];
+    const move = (e) => pts.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+    window.addEventListener('pointermove', move, { passive: true });
+    let raf = 0;
+    const frame = (t) => {
+      raf = requestAnimationFrame(frame);
+      while (pts.length && t - pts[0].t > 320) pts.shift();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, c.width, c.height);
+      if (pts.length < 2) return;
+      const gold = getComputedStyle(document.documentElement).getPropertyValue('--color-brass').trim() || '#e0b050';
+      ctx.lineCap = 'round';
+      for (let i = 1; i < pts.length; i += 1) {
+        const k = i / pts.length;
+        ctx.strokeStyle = gold;
+        ctx.globalAlpha = k * 0.55;
+        ctx.lineWidth = k * 4;
+        ctx.beginPath();
+        ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
+        ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    };
+    raf = requestAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', fit);
+      window.removeEventListener('pointermove', move);
+    };
+  }, []);
+  return createPortal(<canvas ref={canvas} className="comet-trail" aria-hidden="true" />, document.body);
+}
+
+// after two minutes without a touch of the mouse or keyboard: a calm screensaver
+function Screensaver() {
+  const [on, setOn] = useState(false);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    let timer = 0;
+    const wake = () => {
+      setOn(false);
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        // not over a running focus timer or an open pop-up
+        if (document.querySelector('.focus-live, .modal-panel') || document.hidden) return wake();
+        setOn(true);
+      }, 120000);
+    };
+    const events = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'];
+    events.forEach((ev) => window.addEventListener(ev, wake, { passive: true }));
+    wake();
+    return () => {
+      clearTimeout(timer);
+      events.forEach((ev) => window.removeEventListener(ev, wake));
+    };
+  }, []);
+  useEffect(() => {
+    if (!on) return undefined;
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, [on]);
+  if (!on) return null;
+  const day = document.documentElement.dataset.mode === 'day';
+  return createPortal(
+    <div className={`saver ${day ? 'saver-day' : ''}`} aria-hidden="true">
+      {day ? (
+        <>
+          <div className="absolute inset-0"><SunBurst at={{ x: 0.5, y: 0.42, r: 0.25 }} count={2000} /></div>
+          <div className="relative mt-[-6vh]"><SunClock size={Math.min(window.innerHeight * 0.42, 340)} /></div>
+        </>
+      ) : (
+        <>
+          <div className="absolute inset-0"><TimeHole at={{ x: 0.5, y: 0.42, r: 0.12 }} count={1800} /></div>
+          <p className="saver-time">{now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</p>
+        </>
+      )}
+      <p className="saver-date">{now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+      <p className="saver-hint">Move the mouse to come back</p>
+    </div>,
+    document.body,
+  );
 }
 
 // the sky behind the planner
@@ -137,6 +335,47 @@ function Sky() {
         g.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = g;
         ctx.fillRect(pointer.x - 320, pointer.y - 320, 640, 640);
+      }
+      // by day: the sun, crossing the sky with the real time (6:00 on the left, 18:00 on the right)
+      if (day) {
+        const d = new Date();
+        const hr = d.getHours() + d.getMinutes() / 60;
+        const up = hr >= 6 && hr <= 18;
+        const k = (hr - 6) / 12;
+        // in daylight hours it rides its arc; otherwise it waits in the top right corner
+        const sx = up ? w * (0.08 + 0.84 * k) : w * 0.88;
+        const sy = up ? h * 0.62 - Math.sin(Math.PI * k) * h * 0.5 : h * 0.24;
+        const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, 340);
+        glow.addColorStop(0, 'rgba(255, 196, 90, 0.30)');
+        glow.addColorStop(0.35, 'rgba(255, 210, 130, 0.10)');
+        glow.addColorStop(1, 'rgba(255, 220, 150, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(sx - 340, sy - 340, 680, 680);
+        // slowly turning rays
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(t / 12000);
+        for (let i = 0; i < 16; i += 1) {
+          ctx.rotate((Math.PI * 2) / 16);
+          const rg = ctx.createLinearGradient(0, 40, 0, 260);
+          rg.addColorStop(0, 'rgba(255, 190, 80, 0.14)');
+          rg.addColorStop(1, 'rgba(255, 190, 80, 0)');
+          ctx.fillStyle = rg;
+          ctx.beginPath();
+          ctx.moveTo(-7, 40);
+          ctx.lineTo(0, 260);
+          ctx.lineTo(7, 40);
+          ctx.fill();
+        }
+        ctx.restore();
+        const core = ctx.createRadialGradient(sx - 8, sy - 8, 2, sx, sy, 34);
+        core.addColorStop(0, 'rgba(255, 250, 230, 0.95)');
+        core.addColorStop(0.5, 'rgba(255, 205, 100, 0.85)');
+        core.addColorStop(1, 'rgba(240, 150, 40, 0)');
+        ctx.fillStyle = core;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 34, 0, Math.PI * 2);
+        ctx.fill();
       }
       // stars or dust
       ctx.fillStyle = day ? brass : '#fff';
@@ -237,7 +476,10 @@ export default function Motion() {
       }, 120);
     };
     const mo = new MutationObserver(() => {
-      if (!pending) pending = requestAnimationFrame(scan);
+      if (!pending) pending = requestAnimationFrame(() => {
+        scan();
+        titleScan();
+      });
     });
     const main = document.querySelector('main') || document.body;
     mo.observe(main, { childList: true, subtree: true });
@@ -268,8 +510,58 @@ export default function Motion() {
       tilted = tile;
     };
 
+    // ---- a scroll bar along the top with a glowing head ----
+    const bar = document.createElement('div');
+    bar.className = 'scroll-comet';
+    document.body.appendChild(bar);
+    const onScroll = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const k = max > 0 ? window.scrollY / max : 0;
+      bar.style.transform = `scaleX(${k})`;
+      bar.classList.toggle('on', max > 40 && k > 0.002);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    // ---- page titles decode, menu names scramble on hover ----
+    let titled = null;
+    const titleScan = () => {
+      const h1 = document.querySelector('main h1');
+      if (h1 && h1 !== titled) {
+        titled = h1;
+        setTimeout(() => scramble(firstText(h1), 700), 120);
+      }
+    };
+    const over = (e) => {
+      const t = e.target instanceof Element ? e.target : null;
+      const name = t?.closest('.chrome a .tip-name, main h1');
+      if (name && !name.contains(e.relatedTarget)) scramble(firstText(name), 420);
+    };
+    document.addEventListener('pointerover', over);
+    titleScan();
+
+    // ---- a double-click sends a time ripple across the screen ----
+    const dbl = (e) => {
+      if (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable], select')) return;
+      const box = document.createElement('div');
+      box.className = 'time-ripple';
+      box.style.left = `${e.clientX}px`;
+      box.style.top = `${e.clientY}px`;
+      for (let i = 0; i < 3; i += 1) {
+        const r = document.createElement('span');
+        r.style.animationDelay = `${i * 140}ms`;
+        box.appendChild(r);
+      }
+      document.body.appendChild(box);
+      setTimeout(() => box.remove(), 1400);
+    };
+    document.addEventListener('dblclick', dbl);
+
     // ---- ripple from the press point; sparks when something is ticked off ----
     const down = (e) => {
+      // pop-ups fly out of the button that opened them
+      root.style.setProperty('--from-x', `${e.clientX - window.innerWidth / 2}px`);
+      root.style.setProperty('--from-y', `${e.clientY - window.innerHeight / 2}px`);
       const b = e.target instanceof Element ? e.target.closest(BUTTON) : null;
       if (!b || b.disabled) return;
       const r = b.getBoundingClientRect();
@@ -300,6 +592,10 @@ export default function Motion() {
     document.addEventListener('click', clicked);
 
     return () => {
+      window.removeEventListener('scroll', onScroll);
+      bar.remove();
+      document.removeEventListener('pointerover', over);
+      document.removeEventListener('dblclick', dbl);
       io.disconnect();
       mo.disconnect();
       cancelAnimationFrame(pending);
@@ -314,5 +610,11 @@ export default function Motion() {
     };
   }, []);
 
-  return reduced() ? null : <Sky />;
+  return reduced() ? null : (
+    <>
+      <Sky />
+      <Comet />
+      <Screensaver />
+    </>
+  );
 }

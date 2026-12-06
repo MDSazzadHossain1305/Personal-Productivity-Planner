@@ -24,6 +24,7 @@ const CHOICES = {
   mode: [['night', 'day'], 'Day or night'],
   font: [['space', 'grunge', 'classic', 'elegant', 'modern'], 'Font style'],
   motion: [['full', 'calm'], 'Animations'],
+  dayChrome: [['dark', 'light'], 'Menu by day'],
 };
 
 // GET /api/settings

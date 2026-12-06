@@ -393,6 +393,15 @@ export default function Settings() {
                 ]}
               />
             </Row>
+            <Row label="Menu by day" hint="By day, the side menu and the top bar can stay black, or turn white for an all-white page.">
+              <Segmented
+                name="Menu by day" value={form.dayChrome || 'dark'} onChange={set('dayChrome')}
+                options={[
+                  { value: 'dark', label: 'Black' },
+                  { value: 'light', label: 'White' },
+                ]}
+              />
+            </Row>
             <Row label="Animations" hint="Full adds a ring that follows the pointer, buttons that lean toward it and titles that rise out of a blur. Calm keeps things still.">
               <Segmented
                 name="Animations" value={form.motion || 'full'} onChange={set('motion')}

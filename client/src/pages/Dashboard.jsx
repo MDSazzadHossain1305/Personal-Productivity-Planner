@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api, { getError } from '../api/axios';
 import { useAuth } from '../context/AuthContext';
-import { TimeHole } from '../components/Cosmos';
+import { SunBurst, TimeHole } from '../components/Cosmos';
+import SunClock from '../components/SunClock';
+import { fireworks } from '../components/Motion';
 
 // The Dashboard: the productivity score for today, this week or this month (picked in its drop-down),
 // and below it how every part of the planner stands in that period, one card per feature.
@@ -77,11 +79,24 @@ function Bar({ value, className = 'bg-brass' }) {
 }
 
 // the score as a ring that fills up to 100
+// the score ring; click it for fireworks (they also go off by themselves, once a day, for a score of 80+)
 function Ring({ value }) {
   const r = 52;
   const c = 2 * Math.PI * r;
+  useEffect(() => {
+    if (value < 80) return;
+    const key = `kk-fireworks-${new Date().toDateString()}`;
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, '1');
+    } catch {
+      return;
+    }
+    const id = setTimeout(fireworks, 1200);
+    return () => clearTimeout(id);
+  }, [value]);
   return (
-    <div className="relative h-44 w-44 shrink-0">
+    <div className="score-ring relative h-44 w-44 shrink-0 cursor-pointer" onClick={fireworks} title="Click for fireworks">
       <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden="true">
         <circle cx="60" cy="60" r={r} fill="none" stroke="var(--color-base-300)" strokeWidth="8" />
         <circle cx="60" cy="60" r={r} fill="none" stroke="var(--color-brass)" strokeWidth="8" strokeLinecap="round"
@@ -166,12 +181,24 @@ export default function Dashboard() {
   // the newest data we have, so the page does not jump while another period loads
   const shown = data || cache.today || Object.values(cache)[0];
   const calm = user?.settings?.motion === 'calm';
+  const day = user?.settings?.mode === 'day';
 
   return (
     <div className="space-y-10">
       {/* a banner with the gold black hole from the landing page, and the time */}
-      <header className="chrome dash-hero relative overflow-hidden rounded-3xl border border-paper/10 bg-night px-6 py-8 md:px-10 md:py-11">
-        {calm ? null : (
+      <header className={`dash-hero relative overflow-hidden rounded-3xl border px-6 py-8 md:px-10 md:py-11 ${day ? 'day-hero border-paper/10' : 'chrome border-paper/10 bg-night'}`}>
+        {day ? (
+          <>
+            {!calm && (
+              <div className="pointer-events-none absolute inset-0 [mask-image:linear-gradient(90deg,transparent_10%,black_55%)]">
+                <SunBurst at={{ x: 0.85, y: 0.5, r: 0.3 }} count={1400} />
+              </div>
+            )}
+            <div className="pointer-events-none absolute right-[30%] top-1/2 hidden -translate-y-1/2 lg:block">
+              <SunClock size={170} showTime={false} />
+            </div>
+          </>
+        ) : calm ? null : (
           <div className="pointer-events-none absolute inset-0 [mask-image:linear-gradient(90deg,transparent_5%,black_50%)]">
             <TimeHole at={{ x: 0.76, y: 0.52, r: 0.2 }} count={1100} />
           </div>
@@ -181,7 +208,7 @@ export default function Dashboard() {
           <h1 className="heading mt-1 text-64 md:text-80">Dashboard</h1>
           <p className="mt-2 text-sm text-muted">{longDate}. Your whole planner on one page.</p>
         </div>
-        <LiveClock />
+        {!day && <LiveClock />}
       </header>
 
       {error && <p className="alert-error">{error}</p>}
