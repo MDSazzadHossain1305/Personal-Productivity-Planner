@@ -61,6 +61,25 @@ function numbersIn(el) {
   return out;
 }
 
+// which corner animation suits a box: from the page it links to, its heading, or the page it is on
+const FX_ROUTE = { '/': 'orbit', '/tasks': 'check', '/calendar': 'calendar', '/notes': 'note', '/focus': 'focus', '/goals': 'goal', '/habits': 'habit', '/reminders': 'bell', '/analytics': 'chart', '/achievements': 'star', '/settings': 'gear', '/profile': 'user' };
+const FX_WORDS = [
+  [/music/i, 'wave'], [/alarm|remind/i, 'bell'], [/session|focus|timer/i, 'focus'], [/score|dashboard|welcome/i, 'orbit'],
+  [/task/i, 'check'], [/calendar|event|schedule/i, 'calendar'], [/note/i, 'note'], [/goal|milestone/i, 'goal'],
+  [/habit/i, 'habit'], [/analytic|chart|report|compare/i, 'chart'], [/award|achievement|streak|badge/i, 'star'],
+  [/appearance|setting|general|notification|danger/i, 'gear'], [/profile|account|picture|password/i, 'user'],
+];
+function fxFor(el) {
+  const link = el.querySelector(':scope > a[href], :scope > header a[href]');
+  if (link) {
+    const path = new URL(link.href, window.location.href).pathname;
+    if (FX_ROUTE[path] && path !== '/') return FX_ROUTE[path];
+  }
+  const head = el.querySelector('h2, h3, header')?.textContent || '';
+  for (const [re, fx] of FX_WORDS) if (re.test(head)) return fx;
+  return FX_ROUTE[window.location.pathname] || 'spark';
+}
+
 // a burst of sparks and a ring, centred on (x, y)
 export function burst(x, y) {
   if (reduced()) return;
@@ -652,6 +671,10 @@ export default function Motion() {
     const scan = () => {
       pending = 0;
       const fresh = [...document.querySelectorAll(REVEAL)].filter((el) => !seen.has(el) && !el.closest('.modal-panel, .dash-hero'));
+      // a corner animation for every box big enough to hold one (lists stay clean)
+      document.querySelectorAll('main :is(.card, .panel):not([data-fx]):not(.divide-y)').forEach((box) => {
+        if (box.offsetHeight >= 110 && box.offsetWidth >= 220) box.dataset.fx = fxFor(box);
+      });
       fresh.forEach((el) => {
         seen.add(el);
         if (el.parentElement?.closest('.rv')) return; // its box is already rising: move with it
