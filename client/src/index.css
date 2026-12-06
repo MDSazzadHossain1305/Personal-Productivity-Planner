@@ -676,24 +676,35 @@
 @keyframes curtain-in { from { transform: translateX(105%); } to { transform: none; } }
 @keyframes curtain-out { from { transform: none; } to { transform: translateX(-105%); } }
 
-/* 6. glitch: bars of signal jump in from both sides with colour fringes, and the name flickers */
-.pt-bars { position: absolute; inset: 0; display: flex; flex-direction: column; }
-.pt-bars span { position: relative; flex: 1; background: #000; transform: translateX(calc(var(--dir) * 110%)); }
-.pt-bars span::before, .pt-bars span::after { content: ""; position: absolute; top: 0; bottom: 0; width: 3px; }
-.pt-bars span::before { left: 0; background: rgba(255, 0, 90, 0.85); box-shadow: 0 0 12px rgba(255, 0, 90, 0.8); }
-.pt-bars span::after { right: 0; background: rgba(0, 220, 255, 0.85); box-shadow: 0 0 12px rgba(0, 220, 255, 0.8); }
-.pt-bars span:nth-child(3n) { background: #0a0908; border-top: 1px solid color-mix(in oklab, var(--pt-gold) 30%, transparent); }
-.pt-glitch.is-cover .pt-bars span { animation: bar-in 0.26s steps(6, end) calc(var(--i) * 14ms) forwards; }
-.pt-glitch.is-covered .pt-bars span { transform: none; }
-.pt-glitch.is-reveal .pt-bars span { transform: none; animation: bar-out 0.3s steps(5, end) calc(var(--i) * 16ms) forwards; }
-@keyframes bar-in { from { transform: translateX(calc(var(--dir) * 110%)); } to { transform: none; } }
-@keyframes bar-out { from { transform: none; } to { transform: translateX(calc(var(--dir) * -110%)); } }
-.pt-glitch .pt-name { animation: glitch-text 0.32s steps(2, end) infinite !important; }
-@keyframes glitch-text {
-  0% { text-shadow: 3px 0 rgba(255, 0, 90, 0.75), -3px 0 rgba(0, 220, 255, 0.75); transform: none; }
-  50% { text-shadow: -4px 0 rgba(255, 0, 90, 0.75), 4px 0 rgba(0, 220, 255, 0.75); transform: translate(2px, -1px) skewX(-5deg); }
-  100% { text-shadow: 2px 0 rgba(255, 0, 90, 0.75), -2px 0 rgba(0, 220, 255, 0.75); transform: translate(-1px, 1px); }
+/* 6. pendulum: a gold pendulum, the K clock as its weight, swings across from the left and its sweep
+   paints the screen black; the page name appears; then it swings back and wipes the new page in */
+@property --r { syntax: "<angle>"; inherits: true; initial-value: 90deg; }
+.pt-pendulum { --r: 90deg; }
+.pt-pendulum.is-cover { animation: pend-there 0.82s cubic-bezier(0.45, 0, 0.55, 1) forwards; }
+.pt-pendulum.is-covered { --r: -90deg; }
+.pt-pendulum.is-reveal { animation: pend-back 0.94s cubic-bezier(0.45, 0, 0.55, 1) forwards; }
+@keyframes pend-there { from { --r: 90deg; } to { --r: -90deg; } }
+@keyframes pend-back { from { --r: -90deg; } to { --r: 90deg; } }
+/* the black is the part of the screen the pendulum has swept, seen from the pivot at the top */
+.pt-pfill {
+  position: absolute; inset: 0; background: radial-gradient(90% 70% at 50% 0%, #17130c 0%, #000 65%);
+  -webkit-mask-image: conic-gradient(from 0deg at 50% 0%, transparent calc(180deg + var(--r)), #000 calc(180deg + var(--r)) 270deg, transparent 270deg);
+  mask-image: conic-gradient(from 0deg at 50% 0%, transparent calc(180deg + var(--r)), #000 calc(180deg + var(--r)) 270deg, transparent 270deg);
 }
+.pt-pendulum.is-reveal .pt-title { animation: none; }
+.pt-rod {
+  position: absolute; left: 50%; top: 0; width: 2px; height: 160vmax; margin-left: -1px; transform-origin: 50% 0; transform: rotate(var(--r));
+  background: linear-gradient(to bottom, var(--pt-gold) 0, var(--pt-gold) 64vh, color-mix(in oklab, var(--pt-gold) 30%, transparent) 64vh, transparent 100%);
+  box-shadow: 0 0 14px color-mix(in oklab, var(--pt-gold) 70%, transparent);
+}
+.pt-bob {
+  position: absolute; left: 50%; top: 64vh; width: 104px; height: 104px; padding: 9px; border-radius: 50%; transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 35% 30%, #fff3d0, var(--pt-gold) 45%, #6b4a14 100%);
+  box-shadow: 0 0 0 1px rgba(255, 240, 200, 0.6), 0 0 50px 8px color-mix(in oklab, var(--pt-gold) 55%, transparent), 0 20px 40px rgba(0, 0, 0, 0.6);
+}
+.pt-bob svg { border-radius: 22%; }
+.pt-pivot { position: absolute; left: 50%; top: 0; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--pt-gold); box-shadow: 0 0 20px var(--pt-gold); }
+.pt-pendulum.is-covered :is(.pt-rod, .pt-pivot) { opacity: 0; }
 
 /* ---- the login intro: hyperspace, the black hole with the K clock, "Welcome back", then the hole opens ---- */
 .intro { position: fixed; inset: 0; z-index: 9500; }

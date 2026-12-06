@@ -1,7 +1,8 @@
 // Cinematic entrances (Settings > Appearance > Animations: Full).
 //  1. Page changes: every time a page opens, a full-screen transition plays with the page's name.
 //     Six styles take turns, so it is never the same twice in a row:
-//     iris (a circle from where you clicked), blinds, warp (hyperspace), tiles, curtain and glitch.
+//     iris (a circle from where you clicked), blinds, warp (hyperspace), tiles, curtain and pendulum
+//     (a gold pendulum with the K clock as its weight swings across, then swings back).
 //  2. Logging in: a jump through hyperspace, the gold black hole forms with the K clock inside it,
 //     "Welcome back", and then the hole opens up into the planner. Once per login.
 //  3. Opening the website: a counter loads from 000 to 100 with the K clock, then the screen splits
@@ -27,10 +28,10 @@ const nameFor = (path) => NAMES[path] || 'Lost in time';
 const indexFor = (path) => String(Math.max(0, ORDER.indexOf(path)) + 1).padStart(2, '0');
 const inPlanner = (path) => !PUBLIC.includes(path) && path !== '/stickies' && path in NAMES;
 
-const VARIANTS = ['iris', 'blinds', 'warp', 'tiles', 'curtain', 'glitch'];
+const VARIANTS = ['iris', 'blinds', 'warp', 'tiles', 'curtain', 'pendulum'];
 // how long each style takes to cover the screen, and to uncover it again (ms)
-const COVER = { iris: 520, blinds: 560, warp: 560, tiles: 560, curtain: 520, glitch: 440 };
-const REVEAL = { iris: 800, blinds: 700, warp: 700, tiles: 700, curtain: 700, glitch: 560 };
+const COVER = { iris: 520, blinds: 560, warp: 560, tiles: 560, curtain: 520, pendulum: 820 };
+const REVEAL = { iris: 800, blinds: 700, warp: 700, tiles: 700, curtain: 700, pendulum: 940 };
 const HOLD = 260; // the page name stays on screen for a moment
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -151,12 +152,13 @@ function PageCurtain({ t }) {
         </>
       )}
       {variant === 'curtain' && <div className="pt-panel">{label}</div>}
-      {variant === 'glitch' && (
+      {variant === 'pendulum' && (
         <>
-          <div className="pt-bars">
-            {Array.from({ length: 12 }, (_, i) => <span key={i} style={{ '--i': i, '--dir': i % 2 ? 1 : -1 }} />)}
+          <div className="pt-pfill">{label}</div>
+          <div className="pt-rod">
+            <span className="pt-bob"><Mark className="h-full w-full" animated /></span>
           </div>
-          {label}
+          <span className="pt-pivot" />
         </>
       )}
     </div>
