@@ -95,7 +95,9 @@ function usePointer() {
 const DISK_COLOURS = [
   [255, 246, 224], [255, 228, 168], [244, 196, 104], [226, 164, 66], [196, 128, 44], [150, 92, 30],
 ];
-export function TimeHole({ progress, onHud, className = '' }) {
+// at = { x, y, r }: where to put it (fractions of the width and height; r is the hole's size as a
+// fraction of the height), for banners. count = how many particles.
+export function TimeHole({ progress, onHud, className = '', at = null, count: wanted = 0 }) {
   const canvas = useRef(null);
   const size = useCanvasSize(canvas);
   const pointer = usePointer();
@@ -104,7 +106,7 @@ export function TimeHole({ progress, onHud, className = '' }) {
 
   if (!world.current) {
     const small = typeof window !== 'undefined' && window.innerWidth < 700;
-    const count = small ? 1400 : 2800;
+    const count = wanted || (small ? 1400 : 2800);
     const parts = [];
     for (let i = 0; i < count; i += 1) {
       const u = Math.random();
@@ -151,9 +153,10 @@ export function TimeHole({ progress, onHud, className = '' }) {
 
     const wide = w > 900;
     const zoom = 1 + p ** 2.2 * 22;
-    const cx = (wide ? w * 0.66 : w * 0.5) * (1 - smooth(0, 0.6, p)) + (w / 2) * smooth(0, 0.6, p) + pt.x * 14;
-    const cy = h * (wide ? 0.45 : 0.34) * (1 - smooth(0, 0.6, p)) + (h / 2) * smooth(0, 0.6, p) + pt.y * 10;
-    const R = Math.min(w, h) * (wide ? 0.165 : 0.15) * zoom;
+    const cx = at ? w * at.x + pt.x * 10 : (wide ? w * 0.66 : w * 0.5) * (1 - smooth(0, 0.6, p)) + (w / 2) * smooth(0, 0.6, p) + pt.x * 14;
+    const cy = at ? h * at.y + pt.y * 6 : h * (wide ? 0.45 : 0.34) * (1 - smooth(0, 0.6, p)) + (h / 2) * smooth(0, 0.6, p) + pt.y * 10;
+    let R = Math.min(w, h) * (wide ? 0.165 : 0.15) * zoom;
+    if (at) R = h * at.r * zoom;
     const tilt = 0.2 + pt.y * 0.05 + p * 0.08; // how flat the disk looks
     const spin = -0.14 + pt.x * 0.06; // how the disk leans
 
