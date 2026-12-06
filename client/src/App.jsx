@@ -17,6 +17,7 @@ import Reminders from './pages/Reminders'
 import Analytics from './pages/Analytics'
 import Achievements from './pages/Achievements'
 import Settings from './pages/Settings'
+import StickiesPage from './pages/StickiesPage'
 
 export default function App() {
   return (
@@ -26,6 +27,8 @@ export default function App() {
       <Route path="/register" element={<Register />} />
 
       <Route element={<ProtectedRoute />}>
+        {/* sticky notes on their own, without the menu: for use outside the website */}
+        <Route path="/stickies" element={<StickiesPage />} />
         <Route element={<Layout />}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/tasks" element={<Tasks />} />
