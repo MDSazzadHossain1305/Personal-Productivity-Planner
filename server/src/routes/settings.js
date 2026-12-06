@@ -23,6 +23,7 @@ const CHOICES = {
   textSize: [['normal', 'large', 'xlarge'], 'Text size'],
   mode: [['night', 'day'], 'Day or night'],
   font: [['grunge', 'classic', 'elegant', 'modern'], 'Font style'],
+  motion: [['full', 'calm'], 'Animations'],
 };
 
 // GET /api/settings

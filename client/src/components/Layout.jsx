@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import api from '../api/axios';
 import Logo, { Mark } from './Logo';
 import NotificationBell from './NotificationBell';
+import Cursor from './Cursor';
 
 // The menu, grouped by what the pages are for. Each page has a small line icon (24 x 24 drawing).
 // How it is shown is chosen in Settings > Appearance:
@@ -79,6 +80,7 @@ function useAppearance(settings) {
   const accent = (mode === 'day' ? ACCENTS_DAY : ACCENTS)[settings?.accent] || (mode === 'day' ? ACCENTS_DAY : ACCENTS).gold;
   const size = TEXT_SIZES[settings?.textSize] || TEXT_SIZES.normal;
   const font = FONTS.includes(settings?.font) ? settings.font : 'grunge';
+  const motion = settings?.motion === 'calm' ? 'calm' : 'full';
   const night = ACCENTS[settings?.accent] || ACCENTS.gold; // the menu stays dark by day, so it keeps the bright accent
   useEffect(() => {
     const root = document.documentElement;
@@ -87,6 +89,7 @@ function useAppearance(settings) {
     root.style.fontSize = size;
     root.dataset.mode = mode;
     root.dataset.font = font;
+    root.dataset.motion = motion;
     root.style.setProperty('--accent-night', night[0]);
     root.style.setProperty('--accent-night-soft', night[1]);
     return () => {
@@ -95,10 +98,11 @@ function useAppearance(settings) {
       root.style.fontSize = '';
       delete root.dataset.mode;
       delete root.dataset.font;
+      delete root.dataset.motion;
       root.style.removeProperty('--accent-night');
       root.style.removeProperty('--accent-night-soft');
     };
-  }, [accent, size, mode, font, night]);
+  }, [accent, size, mode, font, night, motion]);
 }
 
 // the name labels beside icons (see Tip). Added with a <style> tag, so they stay with the menu.
@@ -600,6 +604,8 @@ export default function Layout() {
 
       {/* sticky notes float over every page; the tab sits on the edge of the screen */}
       <StickyNotes />
+      {/* the trailing ring cursor and magnetic buttons (Settings > Appearance > Animations) */}
+      {settings?.motion !== 'calm' && <Cursor />}
     </div>
   );
 }
